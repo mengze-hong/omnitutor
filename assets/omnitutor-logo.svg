@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="title">
+  <title id="title">OmniTutor robot</title>
+  <path d="M12 43l-7-7m10-2-4-10m101 15 8-8m-3 15 8-3" stroke="#edae34" stroke-width="4.5" stroke-linecap="round"/>
+  <g stroke="#202938" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m63 33 1-15"/><circle cx="64" cy="13" r="6.5" fill="#ffd46a"/>
+    <path d="M40 117c2-17 10-27 24-27 15 0 23 10 25 27z" fill="#fffefa"/>
+    <path d="M52 110c0-7 5-11 12-11 8 0 12 4 12 11z" fill="#82c9f0"/>
+    <path d="M24 56c-9-1-13 4-13 13s5 14 13 13l5-3V58zm79-1c8-1 13 5 13 13 0 9-4 14-13 14l-5-4V58z" fill="#79a6d1"/>
+    <path d="M24 59c0-19 15-31 40-31 26 0 40 11 40 31v14c0 18-14 29-40 29-25 0-40-11-40-29z" fill="#fffefa"/>
+    <path d="M33 60c0-14 11-22 31-22 21 0 31 8 31 22v12c0 13-10 20-31 20-20 0-31-7-31-20z" fill="#d7effc"/>
+    <path d="M44 67c1-7 10-8 13-1m15 0c3-7 11-7 13 0"/>
+    <path d="M59 75h11c0 8-10 10-11 0z" fill="#f8a49a" stroke-width="3"/>
+    <path d="M108 80c-2 8-7 10-15 10" stroke-width="3.4"/><path d="M88 90h5" stroke-width="6"/>
+  </g>
+  <path d="M42 75h7m31 0h7" stroke="#efa49f" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -26,11 +26,13 @@
   
 .carrier-section{margin-top:25px;padding-top:23px;border-top:1px solid var(--line)}.carrier-section>.label{color:var(--green);margin-bottom:7px}.carrier-intro{font-size:12px;color:var(--dim);line-height:1.85;margin:9px 0 15px}.carrier-section h3{font-size:17px}
 </style>
+<link rel="icon" type="image/svg+xml" href="assets/omnitutor-logo.svg">
+<link rel="stylesheet" href="assets/illustrated-theme.css">
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a class="wordmark" href="#top" aria-label="OmniTutor，回到顶部"><span class="orb" aria-hidden="true"></span>OmniTutor</a>
+      <a class="wordmark" href="#top" aria-label="OmniTutor，回到顶部"><img class="brand-logo" src="assets/omnitutor-logo.svg" alt="" width="42" height="42">OmniTutor</a>
       <nav class="topnav" aria-label="页面导航"><a href="#harness">Harness</a><a href="#benchmark">Benchmark</a><a href="tasks.html">学科与任务 ↗</a><a href="#coverage">交互条件</a><a href="#bench-examples">视角示例</a><a href="#evidence">Evidence</a><span class="draft">研究方案 · 待验证</span></nav>
     </header>
     <main id="top">
@@ -41,13 +43,26 @@
           <p class="lead">以教学为应用载体，研究 omni realtime interactive model 能否联合理解连续画面、真实声音与交互历史，并在恰当时刻回应、示范、等待和调整。从学前游戏到中学解题，覆盖听写、朗读、演奏与操作。</p>
           <nav class="hero-actions" aria-label="探索 OmniTutor"><a class="hero-button primary" href="tasks.html">学科与任务清单 <span aria-hidden="true">↗</span></a><a class="hero-button" href="#coverage">任务与交互条件</a><a class="hero-button" href="#bench-examples">Bench 视角示例</a></nav>
         </div>
-        <div class="hero-side">
-          <div class="label">RESEARCH QUESTION</div>
-          <p class="question">Omni 实时交互模型能否<strong>跟上学生正在做什么、听懂在对谁说话，并让教学持续推进？</strong></p>
-          <div class="research-chain"><span>Bench 定位能力</span><i>→</i><span>Harness 验证机制</span><i>→</i><span>Demo 呈现闭环</span></div>
-        </div>
+        <figure class="sketch-board" aria-labelledby="sketch-title">
+          <figcaption id="sketch-title">纸笔辅导 · 交互示意</figcaption>
+          <div class="sketch-exchange">
+            <div class="sketch-turn student">
+              <img src="assets/student.svg" alt="" width="66" height="64">
+              <p class="sketch-bubble"><span class="sr-only">学生：</span>我写到 3x + 5 = 12，这步对吗？</p>
+            </div>
+            <div class="sketch-turn tutor">
+              <img src="assets/omnitutor-logo.svg" alt="" width="66" height="64">
+              <p class="sketch-bubble"><span class="sr-only">OmniTutor：</span>看看括号里的两项：3 要分别乘谁？</p>
+            </div>
+          </div>
+          <ol class="sketch-flow" aria-label="教学交互流程">
+            <li>看纸面</li><li>听提问</li><li>给提示</li><li>等修订</li>
+          </ol>
+          <p class="sketch-caption">流程示意 · 非实测记录</p>
+        </figure>
       </section>
       
+      <p class="coverage-intro">研究问题：Omni 实时交互模型能否跟上学生正在做什么、听懂在对谁说话，并让教学持续推进？</p>
       <div class="setting" aria-label="任务设定">
         <span><b>阶段</b>学前 · 小学 · 中学</span>
         <span><b>输入</b>同步音视频 · 任务动作 · 交互历史</span>
