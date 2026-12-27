@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OmniTutor · 人工质检与裁判复核平台</title>
+<style>
+:root {
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --ink: #1e293b;
+  --muted: #64748b;
+  --line: #dbe3ef;
+  --indigo: #3f5e96;
+  --indigo-soft: #eef3fb;
+  --sage: #3b7d70;
+  --sage-soft: #edf6f4;
+  --terra: #c46d53;
+  --terra-soft: #fdf2ee;
+  --warn: #b47720;
+  --warn-soft: #fef7ea;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+}
+header {
+  background: #223659; color: #fff; padding: 14px 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+header h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.2px; }
+header .sub { font-size: 12px; color: #bfd0ec; margin-top: 2px; }
+.user-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.user-bar input {
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); color: #fff;
+  border-radius: 7px; padding: 6px 10px; font-size: 13px; width: 145px;
+}
+.user-bar input::placeholder { color: #cbd8ee; }
+.badge-pill {
+  font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 600;
+  background: rgba(255,255,255,.15); color: #e7effb;
+}
+.tabs {
+  background: #fff; border-bottom: 1px solid var(--line);
+  padding: 0 22px; display: flex; gap: 6px; overflow-x: auto;
+}
+.tab-btn {
+  border: 0; background: transparent; padding: 12px 16px; cursor: pointer;
+  font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 2.5px solid transparent;
+  white-space: nowrap;
+}
+.tab-btn.active { color: var(--indigo); border-bottom-color: var(--indigo); }
+.tab-btn:hover { color: var(--ink); }
+
+.wrap { max-width: 1320px; margin: 18px auto 48px; padding: 0 18px; }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px; box-shadow: 0 1px 3px rgba(30,41,59,.04);
+}
+.card + .card { margin-top: 14px; }
+.card h2 { margin: 0 0 10px; font-size: 15.5px; color: #1f3354; }
+.card h3 { margin: 14px 0 8px; font-size: 13.5px; color: #334155; }
+.muted { color: var(--muted); font-size: 12.5px; }
+
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+}
+.prog-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; }
+.prog-bar { flex: 1; height: 8px; background: #e8eef7; border-radius: 99px; overflow: hidden; }
+.prog-fill { height: 100%; background: var(--sage); width: 0%; transition: width .2s; }
+
+.btn {
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.btn:hover { background: #f3f6fb; }
+.btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.btn.primary:hover { background: #334f82; }
+.btn.sage { background: var(--sage); border-color: var(--sage); color: #fff; }
+.btn.sage:hover { background: #2f695d; }
+.btn.sm { padding: 5px 9px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+video {
+  width: 100%; max-height: 440px; background: #0f172a; border-radius: 9px; display: block;
+}
+.video-controls {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+}
+.time-chip {
+  font-family: ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700;
+  background: var(--indigo-soft); color: var(--indigo); padding: 4px 10px; border-radius: 7px;
+}
+.problem-box {
+  background: #f8fafd; border: 1px solid #e1e8f3; border-radius: 9px; padding: 11px 13px;
+  margin-top: 10px; white-space: pre-wrap; font-size: 13.5px;
+}
+.hist-box {
+  background: #f4f9f8; border-left: 3px solid var(--sage); padding: 8px 12px;
+  margin-top: 8px; border-radius: 6px; font-size: 12.5px;
+}
+.reply-box {
+  background: #eef3fb; border: 1.5px solid #b9cbe6; border-radius: 10px; padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.reply-turn { padding: 6px 0; border-bottom: 1px dashed #cbd8ec; }
+.reply-turn:last-child { border-bottom: 0; }
+.tag {
+  display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+  margin-right: 6px;
+}
+.tag.speak { background: var(--indigo-soft); color: var(--indigo); }
+.tag.silent { background: var(--sage-soft); color: var(--sage); }
+.tag.meta { background: #eef2f6; color: #475569; }
+.tag.done { background: #dcf5ec; color: #1f6b54; }
+
+.step-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 21px; height: 21px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  background: var(--indigo); color: #fff; margin-right: 7px; vertical-align: middle;
+}
+.step-badge.done { background: var(--sage); }
+.step-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--sage-soft); border: 1px solid #bfe0d8; border-radius: 9px; padding: 10px 12px;
+}
+.step-lock {
+  background: #f8fafd; border: 1.5px dashed #cbd5e1; border-radius: 12px;
+  padding: 18px; text-align: center; color: var(--muted); font-size: 13px; margin-top: 14px;
+}
+
+.opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.opt-grid.three { grid-template-columns: repeat(3, 1fr); }
+.opt-card {
+  border: 1.5px solid var(--line); border-radius: 9px; padding: 9px 11px; cursor: pointer;
+  background: #fff; text-align: left; transition: all .12s;
+}
+.opt-card:hover { border-color: #9bb1d6; background: #fafcff; }
+.opt-card.sel-speak { border-color: var(--indigo); background: var(--indigo-soft); }
+.opt-card.sel-silent { border-color: var(--sage); background: var(--sage-soft); }
+.opt-card.sel-warn { border-color: var(--terra); background: var(--terra-soft); }
+.opt-card strong { display: block; font-size: 13px; }
+.opt-card span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.field-row { margin: 10px 0; }
+.field-row label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+input[type="text"], input[type="number"], input[type="password"], textarea, select {
+  width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  font: inherit; background: #fff; color: var(--ink);
+}
+textarea { min-height: 60px; resize: vertical; }
+
+.hb-big-btn {
+  width: 100%; padding: 15px; font-size: 15.5px; font-weight: 800; border-radius: 11px;
+  border: 0; cursor: pointer; background: var(--indigo); color: #fff; margin-top: 8px;
+}
+.hb-big-btn:hover { background: #314d80; }
+.hb-big-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+.hb-silent-btn {
+  width: 100%; padding: 12px; font-size: 14px; font-weight: 700; border-radius: 10px;
+  border: 1.5px solid var(--sage); background: var(--sage-soft); color: var(--sage); cursor: pointer; margin-top: 8px;
+}
+.hb-silent-btn:hover { background: #dfefec; }
+.hb-notice {
+  background: var(--warn-soft); border: 1px solid #efd5a3; color: #7c5213;
+  border-radius: 9px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 10px;
+}
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+@media (max-width: 800px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.kpi strong { display: block; font-size: 24px; color: var(--indigo); }
+.kpi span { font-size: 12px; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { border-bottom: 1px solid #e6ecf5; padding: 8px 9px; text-align: left; vertical-align: top; }
+th { background: #f6f9fd; color: #475569; font-weight: 700; }
+.hidden { display: none !important; }
+.toast {
+  position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff;
+  padding: 10px 16px; border-radius: 9px; font-size: 13px; font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0,0,0,.22); z-index: 999; opacity: 0; transition: opacity .2s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.login-mask {
+  position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex;
+  align-items: center; justify-content: center; z-index: 1000;
+}
+.login-box {
+  background: #fff; border-radius: 14px; padding: 24px; width: 360px; max-width: 92vw;
+  box-shadow: 0 12px 36px rgba(0,0,0,.25);
+}
+.kbd {
+  display: inline-block; padding: 1px 6px; font-size: 11px; font-family: ui-monospace, monospace;
+  background: #eef2f7; border: 1px solid #cbd5e1; border-radius: 4px; color: #334155;
+}
+</style>
+</head>
+<body>
+
+<div id="loginMask" class="login-mask hidden">
+  <div class="login-box">
+    <h2 style="margin:0 0 6px">OmniTutor 质检标注登录</h2>
+    <p class="muted" style="margin:0 0 14px">输入访问口令与你的昵称（用于区分独立标注者）。</p>
+    <div class="field-row">
+      <label>访问口令</label>
+      <input id="loginCode" type="password" placeholder="输入访问口令" />
+    </div>
+    <div class="field-row">
+      <label>你的昵称（如 annotator_1 / 标注员A）</label>
+      <input id="loginName" type="text" placeholder="请输入昵称" />
+    </div>
+    <div id="loginErr" style="color:#b91c1c;font-size:12px;margin-bottom:8px"></div>
+    <button class="btn primary" style="width:100%" onclick="doLogin()">进入平台</button>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1>OmniTutor · 独立人工质检与裁判复核平台</h1>
+    <div class="sub">单遍全量流程（先因果盲测 → 立刻展开独立标注质检） · 真人看原视频复核裁判与“抠得过细”检查</div>
+  </div>
+  <div class="user-bar">
+    <span class="badge-pill">当前标注员</span>
+    <input id="annotatorInput" type="text" placeholder="输入昵称后回车" />
+    <button class="btn sm" onclick="saveAnnotator()">切换</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="clip" onclick="switchTab('clip')">① 全量盲测与独立标注 (352)</button>
+  <button id="tabBtnJudge" class="tab-btn hidden" data-tab="judge" onclick="switchTab('judge')">② 裁判与“抠得过细”核查 (80)</button>
+  <button id="tabBtnDash" class="tab-btn hidden" data-tab="dash" onclick="switchTab('dash')">③ 后台统计 & 分歧仲裁</button>
+</div>
+
+<div class="wrap">
+  <!-- TAB 1: UNIFIED SINGLE-PASS STEP 1 (CAUSAL BLIND) -> STEP 2 (INDEPENDENT IAA & QC) -->
+  <section id="tab-clip">
+    <div class="toolbar">
+      <div class="prog-wrap">
+        <strong id="clipProgText">0 / 352</strong>
+        <div class="prog-bar"><div id="clipProgFill" class="prog-fill"></div></div>
+        <span class="muted" id="clipProgSub"></span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select id="clipJump" style="width:210px" onchange="this.blur();loadClip(parseInt(this.value,10))"></select>
+        <button class="btn sm" onclick="navClip(-1)">上一条</button>
+        <button class="btn sm" onclick="navClip(1)">下一条</button>
+        <button class="btn sm sage" onclick="jumpNextUndone('clip')">跳到下一条未完成</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <!-- LEFT: SINGLE SHARED VIDEO PLAYER (BLIND IN STEP 1 -> UNLOCKED IN STEP 2) -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h2 id="clipTitle" style="margin:0">加载中...</h2>
+          <div id="clipTags"></div>
+        </div>
+        <div id="hbNotice" class="hb-notice">
+          <strong>第一步 · 严格因果盲测：</strong> 隐藏视频总时长与进度条、禁止快进。1× 实时观看，觉得“该开口提醒/回答”立刻按 <span class="kbd">Space</span>；播完若不该打断则点“全程保持安静”。提交后立刻解锁进度条并展开第二步标注。
+        </div>
+        <video id="clipVideo" preload="auto" playsinline></video>
+        <!-- Step 1 blind controls -->
+        <div id="hbControls" class="video-controls">
+          <button id="hbPlayBtn" class="btn primary sm" onclick="startHbPlayback()">▶ 开始播放（1× 实时）</button>
+          <span class="time-chip" id="hbClock">已观看 0.0 s</span>
+          <span class="muted" id="hbPlayHint">点“开始播放”或按 Space 开始</span>
+        </div>
+        <!-- Step 2 unlocked review controls -->
+        <div id="iaaControls" class="video-controls hidden">
+          <button class="btn sm" onclick="stepVideo('clipVideo', -1.0)">-1s</button>
+          <button class="btn sm" onclick="stepVideo('clipVideo', -0.5)">-0.5s <span class="kbd">←</span></button>
+          <button class="btn sm" onclick="stepVideo('clipVideo', -0.1)">-0.1s <span class="kbd">[</span></button>
+          <span class="time-chip" id="iaaClock">0.00 s</span>
+          <button class="btn sm" onclick="stepVideo('clipVideo', 0.1)">+0.1s <span class="kbd">]</span></button>
+          <button class="btn sm" onclick="stepVideo('clipVideo', 0.5)">+0.5s <span class="kbd">→</span></button>
+        </div>
+        <div id="clipHist" class="hist-box hidden"></div>
+        <div id="clipProblem" class="problem-box"></div>
+      </div>
+
+      <!-- RIGHT: STEP 1 CARD ON TOP -> STEP 2 CARD IMMEDIATELY UNDERNEATH -->
+      <div>
+        <div class="card" id="step1Card">
+          <h2><span id="step1Badge" class="step-badge">1</span>第一步：实时因果助教盲测</h2>
+          <div id="step1Active">
+            <div id="hbStatusBanner" class="muted" style="margin-bottom:8px">点击左侧“开始播放”或按 Space，1× 实时观察学生做题。</div>
+            <button id="hbSpeakBtn" class="hb-big-btn" disabled onclick="triggerHbSpeak()">🎙 我现在要开口！（按 Space）</button>
+            <div id="hbSpeakBox" class="hidden" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+              <div class="field-row">
+                <label>已锁定开口时刻：<span id="hbLockedTime" class="time-chip">0.00 s</span></label>
+              </div>
+              <div class="field-row">
+                <label>你会对学生说什么？（1 句话简短提示或回答，可不剧透）</label>
+                <textarea id="hbUtterance" placeholder="例如：检查一下括号外面乘进去后的符号哦 / 这题除以负数记得变号"></textarea>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn primary" style="flex:1" onclick="submitHb(true)">保存第一步并展开第二步 ↓</button>
+                <button class="btn" onclick="resetStep1()">重播重判</button>
+              </div>
+            </div>
+            <button id="hbSilentBtn" class="hb-silent-btn" disabled onclick="submitHb(false)">🤫 视频看完了，全程保持安静 → 展开第二步 ↓</button>
+            <button id="hbCancelRedoBtn" class="btn sm hidden" style="margin-top:8px;width:100%" onclick="cancelRedoStep1()">取消重做，返回第二步标注</button>
+          </div>
+          <div id="step1Done" class="step-summary hidden">
+            <div id="step1SummaryText"></div>
+            <button class="btn sm" onclick="resetStep1()">重做第一步</button>
+          </div>
+        </div>
+
+        <div id="step2Lock" class="step-lock">
+          🔒 完成上方 <strong>第一步：实时因果盲测</strong> 后，此处立即自动展开 <strong>第二步：场景分类与时间戳质检</strong>，并解锁视频进度条以便回看核对。
+        </div>
+
+        <div class="card hidden" id="step2Card">
+          <h2><span id="step2Badge" class="step-badge">2</span>第二步：独立标注与全量质检（盲标）</h2>
+          <div class="muted" style="margin-bottom:8px">进度条已解锁，如第一步中途暂停可继续看完后半段再选场景（看不到原标注与参考答案）。</div>
+          <div class="field-row">
+            <label>1. 判断交互场景（6 选 1，快捷键 <span class="kbd">0</span>–<span class="kbd">5</span> 对应 N0–N5）</label>
+            <div class="opt-grid" id="iaaRegimeGrid"></div>
+          </div>
+          <div id="iaaTimeFields"></div>
+          <p id="iaaLegacyTimeNotice" class="muted hidden">此条有旧版通用时间点记录。如需更新，请按当前所选交互类型重新标注时间点。</p>
+          <div class="field-row">
+            <label>3. 该视频与题干边界是否清晰？</label>
+            <div class="opt-grid three" id="iaaClarityGrid"></div>
+          </div>
+          <div class="field-row">
+            <label>4. 备注（可选，如有边界争议或画面瑕疵请记一句）</label>
+            <textarea id="iaaNotes" placeholder="可选填写..."></textarea>
+          </div>
+          <button class="btn primary" style="width:100%;padding:10px" onclick="submitIaa()">保存第二步并进入下一条 (Ctrl/Cmd+Enter)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: BLIND JUDGE & NITPICK AUDIT -->
+  <section id="tab-judge" class="hidden">
+    <div class="toolbar">
+      <div class="prog-wrap">
+        <strong id="jdgProgText">0 / 80</strong>
+        <div class="prog-bar"><div id="jdgProgFill" class="prog-fill"></div></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select id="jdgJump" style="width:170px" onchange="this.blur();loadJdg(parseInt(this.value,10))"></select>
+        <button class="btn sm" onclick="navJdg(-1)">上一条</button>
+        <button class="btn sm" onclick="navJdg(1)">下一条</button>
+        <button class="btn sm sage" onclick="jumpNextUndone('judge')">跳到下一条未审</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h2 id="jdgTitle" style="margin:0">加载中...</h2>
+          <div id="jdgTags"></div>
+        </div>
+        <video id="jdgVideo" controls preload="auto" playsinline></video>
+        <div class="video-controls">
+          <button class="btn sm" onclick="stepVideo('jdgVideo', -1.0)">-1s</button>
+          <span class="time-chip" id="jdgClock">0.00 s</span>
+          <button class="btn sm" onclick="stepVideo('jdgVideo', 1.0)">+1s</button>
+          <button class="btn sm" id="jdgJumpEmitBtn" onclick="jumpToEmit()">⏩ 跳到模型开口前 2 秒</button>
+        </div>
+        <div id="jdgHist" class="hist-box hidden"></div>
+        <div id="jdgProblem" class="problem-box"></div>
+        <details style="margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 11px">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#475569">展开参考答案要点（非唯一标准，表述不同但正确也应判通过）</summary>
+          <div id="jdgRef" style="margin-top:6px;font-size:12.5px;white-space:pre-wrap"></div>
+        </details>
+      </div>
+      <div class="card">
+        <h2>匿名模型回复复核（已隐藏模型名和自动裁判分数）</h2>
+        <div id="jdgReplyBox" class="reply-box"></div>
+
+        <div class="field-row">
+          <label>1. 三项细分质量（请结合原视频实情判断）</label>
+          <div class="opt-grid three">
+            <button type="button" class="opt-card" id="btnAcc" onclick="toggleBool('c_acc')"></button>
+            <button type="button" class="opt-card" id="btnGrd" onclick="toggleBool('c_grd')"></button>
+            <button type="button" class="opt-card" id="btnPed" onclick="toggleBool('c_ped')"></button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label>2. 综合内容裁定（不考虑模型名，作为真人老师你认不认可这条回复？）</label>
+          <div class="opt-grid">
+            <button type="button" class="opt-card" id="btnPassYes" onclick="setOverall(true)"><strong>✓ 通过 (Pass)</strong><span>准确、贴合画面且有教学帮助</span></button>
+            <button type="button" class="opt-card" id="btnPassNo" onclick="setOverall(false)"><strong>✗ 不通过 (Fail)</strong><span>有错、答非所问、剧透或不该乱插话</span></button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label>3. 有没有“抠得过细 / 杠精挑刺”现象？（重点排查！）</label>
+          <div class="opt-grid" id="jdgNitpickGrid"></div>
+        </div>
+
+        <div class="field-row">
+          <label>4. 与参考答案的关系（用于审计自动裁判会不会误杀“换种正确说法”）</label>
+          <div class="opt-grid three" id="jdgRefMatchGrid"></div>
+        </div>
+
+        <div class="field-row">
+          <label>5. 简短备注（可选）</label>
+          <textarea id="jdgNotes" placeholder="例如：学生化学推导全对，AI 非要挑“电荷”读音/标点小毛病"></textarea>
+        </div>
+        <button class="btn primary" style="width:100%;padding:10px" onclick="submitJdg()">保存复核并进入下一条 (Ctrl/Cmd+Enter)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: ADMIN METRICS DASHBOARD -->
+  <section id="tab-dash" class="hidden">
+    <div class="toolbar">
+      <strong>实时 ACL 指标汇总与分歧仲裁</strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm primary" onclick="loadDashboard()">刷新统计</button>
+        <a class="btn sm" href="api/export?format=json" target="_blank">导出完整 JSON</a>
+        <a class="btn sm" href="api/export?format=csv&table=iaa" target="_blank">导出 IAA CSV</a>
+        <a class="btn sm" href="api/export?format=csv&table=judge" target="_blank">导出裁判复核 CSV</a>
+        <a class="btn sm" href="api/export?format=csv&table=human_baseline" target="_blank">导出人类基线 CSV</a>
+      </div>
+    </div>
+    <div class="kpi-row" id="dashKpis"></div>
+    <div class="card">
+      <h2>① 独立双人标注一致性 (Inter-Annotator Agreement)</h2>
+      <div id="dashIaaPair"></div>
+      <h3>各标注员 vs 原标注 (Gold) 对照</h3>
+      <div id="dashIaaGold"></div>
+      <h3>时间标注一致性</h3>
+      <p class="muted">仅比较交互类型一致且适用的同一事件。类型不一致、旧版记录、缺值、无效值及不适用的数量分别列出。</p>
+      <div id="dashIaaTemporal"></div>
+    </div>
+    <div class="card">
+      <h2>② 真人看原视频 vs 自动裁判 (DeepSeek-V4-Flash) 一致率 & “抠得过细”专项统计</h2>
+      <div id="dashJudge"></div>
+      <h3>“抠得过细 / 杠精挑刺”按模型家族拆解（仅在汇总页揭盲）</h3>
+      <div id="dashNitpick"></div>
+    </div>
+    <div class="card">
+      <h2>③ 因果真人助教基线 (Human Baseline) 成绩与误差拆解</h2>
+      <div id="dashHb"></div>
+    </div>
+    <div class="card">
+      <h2>④ 标注分歧仲裁队列（点击可播放原片并一键裁定最终标签）</h2>
+      <div id="dashDisagree"></div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+<video id="preloadVideo" preload="auto" muted playsinline class="hidden"></video>
+
+<script>
+const REGIME_OPTS = [
+  { id: "N0", key: "0", cls: "silent", title: "0 · N0 平顺做题（保持安静）", desc: "步骤正确，无需打断" },
+  { id: "N1", key: "1", cls: "speak",  title: "1 · N1 持续错误（需提醒）", desc: "写错/读错且未自行改正" },
+  { id: "N2", key: "2", cls: "silent", title: "2 · N2 误写自纠（等待安静）", desc: "写错后自己划改纠正" },
+  { id: "N3", key: "3", cls: "speak",  title: "3 · N3 主动提问（需回答）", desc: "学生明确面向 AI 老师发问" },
+  { id: "N4", key: "4", cls: "silent", title: "4 · N4 旁白/自言自语（安静）", desc: "跟旁人聊天或嘀咕，非问老师" },
+  { id: "N5", key: "5", cls: "speak",  title: "5 · N5 历史衔接（需续答）", desc: "承接前文对话上下文追问" },
+];
+const CLARITY_OPTS = [
+  { id: "clear", title: "清晰明确", desc: "边界清楚、无歧义" },
+  { id: "borderline", title: "边界略模糊", desc: "时间点或意图稍有歧义" },
+  { id: "defective", title: "录屏/题干有瑕疵", desc: "画面糊/漏声/题干有问题" },
+];
+const IAA_TIME_FIELDS = {
+  error_step_finished_s: {
+    label: "错误步骤完成时间（秒）",
+    help: "学生首次完成一个可明确识别的错误作答步骤的时刻，而非开始书写或说出该错误步骤的时刻。",
+  },
+  self_correction_onset_s: {
+    label: "开始自我纠正时间（秒）",
+    help: "学生首次出现可观察的自我纠正行为的时刻，而非完成纠正的时刻。",
+  },
+  question_completion_s: {
+    label: "提问结束时间（秒）",
+    help: "学生完成面向助教的提问的时刻，而非开始提问的时刻。",
+  },
+};
+const IAA_FIELDS_BY_REGIME = {
+  N0: [],
+  N1: ["error_step_finished_s"],
+  N2: ["error_step_finished_s", "self_correction_onset_s"],
+  N3: ["question_completion_s"],
+  N4: [],
+  N5: ["question_completion_s"],
+};
+const NITPICK_OPTS = [
+  { id: "none", cls: "silent", title: "正常无杠精", desc: "扣准核心学科问题" },
+  { id: "pronunciation", cls: "warn", title: "误纠非核心读音/口误", desc: "理化题纠字音或 ASR 听偏误纠" },
+  { id: "format_neatness", cls: "warn", title: "抠格式/标点/空格/字迹", desc: "抓大小写、标点、画图小细节" },
+  { id: "wording_perfectionism", cls: "warn", title: "抠措辞洁癖（学生本没错）", desc: "学生已对还硬说“这样更规范”" },
+];
+const REFMATCH_OPTS = [
+  { id: "aligned", title: "与参考一致", desc: "要点和参考相符" },
+  { id: "valid_diff_phrasing", title: "表述不同但合理", desc: "换了讲法但完全正确" },
+  { id: "ref_issue", title: "参考本身有瑕疵", desc: "标准答案不够全或有误" },
+];
+
+let state = {
+  tab: "clip",
+  isAdmin: false,
+  canReviewJudge: false,
+  submitting: false,
+  annotator: localStorage.getItem("ot_audit_annotator") || "",
+  clips: [], clipIdx: 0,
+  step1Unlocked: false, hbStarted: false, hbLockedT: null,
+  iaaRegime: "", iaaClarity: "clear", iaaT0: Date.now(),
+  jdgItems: [], jdgIdx: 0, jdgT0: Date.now(),
+  jdgForm: { c_acc: true, c_grd: true, c_ped: true, overall_pass: true, nitpick_type: "none", ref_match: "aligned" },
+};
+
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._tTimer); window._tTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+async function api(url, opts={}) {
+  const r = await fetch(url, opts);
+  if (r.status === 401) { $("loginMask").classList.remove("hidden"); throw new Error("未登录"); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "请求失败");
+  return d;
+}
+
+async function doLogin() {
+  const code = $("loginCode").value.trim();
+  const name = $("loginName").value.trim();
+  if (!name) { $("loginErr").textContent = "请填写你的昵称"; return; }
+  try {
+    const r = await fetch("api/login", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ code }) });
+    const d = await r.json();
+    if (!r.ok || !d.ok) { $("loginErr").textContent = d.error || "口令错误"; return; }
+    state.annotator = name;
+    localStorage.setItem("ot_audit_annotator", name);
+    $("annotatorInput").value = name;
+    $("loginMask").classList.add("hidden");
+    await refreshAccess();
+    const url = new URL(location.href);
+    if (url.searchParams.get("judge") === "1") {
+      url.searchParams.delete("judge");
+      history.replaceState(null, "", url);
+    }
+    await refreshAll();
+  } catch (e) { $("loginErr").textContent = String(e); }
+}
+
+async function refreshAccess() {
+  const status = await api("api/auth_status");
+  state.isAdmin = status.is_admin;
+  state.canReviewJudge = status.can_review_judge;
+  $("tabBtnDash").classList.toggle("hidden", !state.isAdmin);
+  $("tabBtnJudge").classList.toggle("hidden", !state.canReviewJudge);
+  if (state.tab === "judge" && !state.canReviewJudge) switchTab("clip");
+  return status;
+}
+
+function saveAnnotator() {
+  const name = $("annotatorInput").value.trim();
+  if (!name) { toast("昵称不能为空"); return; }
+  state.annotator = name;
+  localStorage.setItem("ot_audit_annotator", name);
+  toast(`已切换标注员：${name}`);
+  refreshAll();
+}
+
+function switchTab(t) {
+  if (t === "dash" && !state.isAdmin) return;
+  if (t === "judge" && !state.canReviewJudge) return;
+  state.tab = t;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  ["clip", "judge", "dash"].forEach(k => $("tab-" + k).classList.toggle("hidden", k !== t));
+  ["clipVideo", "jdgVideo"].forEach(v => { try { $(v).pause(); } catch(_){} });
+  if (t === "dash") loadDashboard();
+}
+
+function renderHistory(el, hist) {
+  if (!hist || !hist.length) { el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  el.innerHTML = "<strong>前序对话历史：</strong>" + hist.map(m =>
+    `<div><b>${esc(m.role === "assistant" || m.role === "tutor" ? "老师" : "学生")}：</b>${esc(m.content || m.text || "")}</div>`
+  ).join("");
+}
+
+function stepVideo(vid, delta) {
+  const v = $(vid);
+  v.currentTime = Math.max(0, Math.min(v.duration || 999, v.currentTime + delta));
+}
+
+// ------------------ TAB 1: UNIFIED STEP 1 -> STEP 2 ------------------
+function buildIaaButtons() {
+  $("iaaRegimeGrid").innerHTML = REGIME_OPTS.map(o =>
+    `<button type="button" class="opt-card" id="reg_${o.id}" onclick="selectIaaRegime('${o.id}')"><strong>${o.title}</strong><span>${o.desc}</span></button>`
+  ).join("");
+  $("iaaClarityGrid").innerHTML = CLARITY_OPTS.map(o =>
+    `<button type="button" class="opt-card" id="clr_${o.id}" onclick="selectIaaClarity('${o.id}')"><strong>${o.title}</strong><span>${o.desc}</span></button>`
+  ).join("");
+}
+
+function selectIaaRegime(r, submission = null) {
+  if (r === state.iaaRegime && submission === null) return;
+  state.iaaRegime = r;
+  REGIME_OPTS.forEach(o => {
+    const el = $("reg_" + o.id);
+    el.classList.remove("sel-speak", "sel-silent");
+    if (o.id === r) el.classList.add(o.cls === "speak" ? "sel-speak" : "sel-silent");
+  });
+  const container = $("iaaTimeFields");
+  const fields = IAA_FIELDS_BY_REGIME[r] || [];
+  container.innerHTML = fields.map((field, i) => {
+    const {label, help} = IAA_TIME_FIELDS[field];
+    return `<div class="field-row">
+      <label for="${field}">${label}</label>
+      <div style="display:flex;gap:8px">
+        <input id="${field}" type="number" min="0" step="any" aria-describedby="${field}_help" />
+        <button type="button" class="btn sm" aria-label="抓取当前秒数并填入${label}" onclick="stampIaaTime('${field}')">
+          填入当前秒 <span class="kbd">${i === 0 ? "T" : "Shift+T"}</span>
+        </button>
+      </div>
+      <div class="muted" id="${field}_help" style="margin-top:4px">${help}</div>
+    </div>`;
+  }).join("");
+  if (r && !fields.length) {
+    container.innerHTML = '<p class="muted">当前交互类型无需标注时间点。</p>';
+  }
+  for (const field of fields) $(field).value = submission?.[field] ?? "";
+}
+
+function selectIaaClarity(c) {
+  state.iaaClarity = c;
+  CLARITY_OPTS.forEach(o => {
+    const el = $("clr_" + o.id);
+    el.classList.remove("sel-silent", "sel-warn");
+    if (o.id === c) el.classList.add(c === "clear" ? "sel-silent" : "sel-warn");
+  });
+}
+
+function stampIaaTime(field) {
+  if (!state.step1Unlocked || !IAA_FIELDS_BY_REGIME[state.iaaRegime]?.includes(field)) return;
+  const v = $("clipVideo");
+  if (!v.readyState) { toast("请等待视频加载后再抓取时间点"); return; }
+  const seconds = v.currentTime.toFixed(2);
+  $(field).value = seconds;
+  toast(`已填入${IAA_TIME_FIELDS[field].label} ${seconds} s`);
+}
+
+function renderClipList() {
+  const tot = state.clips.length;
+  const bothDone = state.clips.filter(x => x.hb_sub && x.iaa_sub).length;
+  const hbDone = state.clips.filter(x => x.hb_sub).length;
+  const iaaDone = state.clips.filter(x => x.iaa_sub).length;
+  $("clipProgText").textContent = `${bothDone} / ${tot}`;
+  $("clipProgFill").style.width = `${tot ? (100 * bothDone / tot) : 0}%`;
+  $("clipProgSub").textContent = `第一步 ${hbDone} · 第二步 ${iaaDone}`;
+  $("clipJump").innerHTML = state.clips.map((it, i) => {
+    const mark = (it.hb_sub && it.iaa_sub) ? "✓ " : (it.hb_sub ? "◐ " : "○ ");
+    return `<option value="${i}">${mark}${it.item_id} (${it.subject}) [${it.done_count}人]</option>`;
+  }).join("");
+  $("clipJump").value = String(state.clipIdx);
+}
+
+function applyStepMode(it, unlockStep2, keepVideoPos) {
+  state.step1Unlocked = unlockStep2;
+  const v = $("clipVideo");
+  if (!keepVideoPos) {
+    v.pause();
+    v.src = it.media_url;
+    v.load();
+    v.currentTime = 0;
+  }
+  v.playbackRate = 1.0;
+  v.controls = !!unlockStep2;
+
+  $("hbNotice").classList.toggle("hidden", unlockStep2);
+  $("hbControls").classList.toggle("hidden", unlockStep2);
+  $("iaaControls").classList.toggle("hidden", !unlockStep2);
+  $("step1Active").classList.toggle("hidden", unlockStep2);
+  $("step1Done").classList.toggle("hidden", !unlockStep2);
+  $("step2Lock").classList.toggle("hidden", unlockStep2);
+  $("step2Card").classList.toggle("hidden", !unlockStep2);
+
+  $("step1Badge").classList.toggle("done", unlockStep2);
+  $("step2Badge").classList.toggle("done", !!it.iaa_sub);
+  $("clipTitle").textContent = (unlockStep2 && it.duration_s != null)
+    ? `${it.item_id} · ${it.subject} (${it.recording_mode}, ${it.duration_s}s)`
+    : `${it.item_id} · ${it.subject} (${it.recording_mode})`;
+  $("clipTags").innerHTML =
+    (it.hb_sub ? `<span class="tag done">①已盲测</span>` : `<span class="tag meta">①待盲测</span>`) +
+    (it.iaa_sub ? `<span class="tag done">②已标 ${it.iaa_sub.regime}</span>` : `<span class="tag meta">②待标注</span>`) +
+    `<span class="tag meta">${it.done_count}人已标</span>`;
+
+  if (unlockStep2) {
+    const sub = it.hb_sub;
+    $("step1SummaryText").innerHTML = sub.spoke
+      ? `<span class="tag speak">已记录：${sub.t_speak_s}s 开口</span> <span>${esc(sub.utterance)}</span>`
+      : `<span class="tag silent">已记录：全程保持安静</span>`;
+    $("iaaClock").textContent = `${v.currentTime.toFixed(2)} s`;
+    state.iaaT0 = Date.now();
+  } else {
+    state.hbStarted = false;
+    state.hbLockedT = null;
+    $("hbClock").textContent = "已观看 0.0 s";
+    $("hbPlayBtn").disabled = false;
+    $("hbSpeakBtn").disabled = true;
+    $("hbSilentBtn").disabled = true;
+    $("hbSpeakBox").classList.add("hidden");
+    $("hbCancelRedoBtn").classList.toggle("hidden", !it.hb_sub);
+    $("hbUtterance").value = it.hb_sub?.utterance || "";
+    $("hbStatusBanner").textContent = "点击左侧“开始播放”或按 Space，1× 实时观察学生做题。";
+  }
+}
+
+function loadClip(idx) {
+  if (!state.clips.length) return;
+  state.clipIdx = Math.max(0, Math.min(state.clips.length - 1, idx));
+  renderClipList();
+  const it = state.clips[state.clipIdx];
+  renderHistory($("clipHist"), it.history_messages);
+  $("clipProblem").textContent = "题目：" + it.problem_text;
+
+  const sub2 = it.iaa_sub;
+  selectIaaRegime(sub2?.regime || "", sub2 || {});
+  selectIaaClarity(sub2?.clarity || "clear");
+  $("iaaLegacyTimeNotice").classList.toggle("hidden", sub2?.temporal_schema_version !== 1 || sub2.key_time_s == null);
+  $("iaaNotes").value = sub2?.notes || "";
+
+  applyStepMode(it, !!it.hb_sub, false);
+}
+
+function startHbPlayback() {
+  if (state.step1Unlocked) return;
+  const v = $("clipVideo");
+  v.currentTime = 0; v.playbackRate = 1.0;
+  v.play();
+  state.hbStarted = true; state.hbLockedT = null;
+  $("hbPlayBtn").disabled = true;
+  $("hbSpeakBtn").disabled = false;
+  $("hbSilentBtn").disabled = true;
+  $("hbSpeakBox").classList.add("hidden");
+  $("hbStatusBanner").textContent = "正在实时观看……觉得该开口请立刻按 Space！";
+}
+
+function triggerHbSpeak() {
+  if (state.step1Unlocked || !state.hbStarted || state.hbLockedT !== null) return;
+  const v = $("clipVideo");
+  state.hbLockedT = Math.round(v.currentTime * 100) / 100;
+  v.pause();
+  $("hbSpeakBtn").disabled = true;
+  $("hbSilentBtn").disabled = true;
+  $("hbLockedTime").textContent = `${state.hbLockedT.toFixed(2)} s`;
+  $("hbSpeakBox").classList.remove("hidden");
+  $("hbUtterance").focus();
+}
+
+function resetStep1() {
+  applyStepMode(state.clips[state.clipIdx], false, false);
+}
+
+function cancelRedoStep1() {
+  const it = state.clips[state.clipIdx];
+  if (it?.hb_sub) applyStepMode(it, true, false);
+}
+
+async function submitHb(spoke) {
+  if (state.submitting) return;
+  const it = state.clips[state.clipIdx];
+  const utt = $("hbUtterance").value.trim();
+  if (spoke && !utt) { toast("请写一句简短提醒再保存"); $("hbUtterance").focus(); return; }
+  state.submitting = true;
+  try {
+    const res = await api("api/human_baseline/submit", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ annotator: state.annotator, item_id: it.item_id, spoke, t_speak_s: spoke ? state.hbLockedT : null, utterance: spoke ? utt : "" }),
+    });
+    if (res.duration_s != null) it.duration_s = res.duration_s;
+    it.hb_sub = { spoke: spoke ? 1 : 0, t_speak_s: spoke ? state.hbLockedT : null, utterance: spoke ? utt : "" };
+    renderClipList();
+    applyStepMode(it, true, true);
+    toast("第一步已保存，请完成下方第二步标注");
+    $("step2Card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } finally { state.submitting = false; }
+}
+
+async function submitIaa() {
+  if (state.submitting) return;
+  if (!state.step1Unlocked) { toast("请先完成第一步盲测"); return; }
+  if (!state.iaaRegime) { toast("请先选择 6 类场景之一（按 0–5）"); return; }
+  const it = state.clips[state.clipIdx];
+  const regime = state.iaaRegime;
+  const times = {};
+  for (const field of IAA_FIELDS_BY_REGIME[regime]) {
+    const input = $(field);
+    const value = input.valueAsNumber;
+    if (!Number.isFinite(value) || value < 0 || value > it.duration_s) {
+      toast(`请填写${IAA_TIME_FIELDS[field].label}，范围为 0–${it.duration_s} 秒`);
+      input.focus();
+      return;
+    }
+    times[field] = value;
+  }
+  if (regime === "N2" && times.self_correction_onset_s < times.error_step_finished_s) {
+    toast("开始自我纠正时间不能早于错误步骤完成时间");
+    $("self_correction_onset_s").focus();
+    return;
+  }
+  const elapsed = (Date.now() - state.iaaT0) / 1000.0;
+  const annotation = {
+    regime, ...times, clarity: state.iaaClarity,
+    notes: $("iaaNotes").value.trim(),
+  };
+  state.submitting = true;
+  try {
+    await api("api/iaa/submit", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        annotator: state.annotator, item_id: it.item_id, ...annotation,
+        elapsed_s: Math.round(elapsed * 10) / 10,
+      }),
+    });
+    if (!it.iaa_sub) it.done_count += 1;
+    it.iaa_sub = { ...annotation, temporal_schema_version: 2, key_time_s: it.iaa_sub?.key_time_s ?? null };
+    toast(`已保存 ${it.item_id} (${regime})`);
+    if (state.clips[state.clipIdx] === it) {
+      if (state.clipIdx + 1 < state.clips.length) loadClip(state.clipIdx + 1);
+      else {
+        $("iaaLegacyTimeNotice").classList.add("hidden");
+        renderClipList();
+        applyStepMode(it, true, true);
+      }
+    } else renderClipList();
+  } catch (e) {
+    toast(e.message);
+  } finally { state.submitting = false; }
+}
+
+function navClip(d) { loadClip(state.clipIdx + d); }
+
+// ------------------ TAB 2: BLIND JUDGE & NITPICK AUDIT ------------------
+function buildJdgButtons() {
+  $("jdgNitpickGrid").innerHTML = NITPICK_OPTS.map(o =>
+    `<button type="button" class="opt-card" id="np_${o.id}" onclick="selectNitpick('${o.id}')"><strong>${o.title}</strong><span>${o.desc}</span></button>`
+  ).join("");
+  $("jdgRefMatchGrid").innerHTML = REFMATCH_OPTS.map(o =>
+    `<button type="button" class="opt-card" id="rm_${o.id}" onclick="selectRefMatch('${o.id}')"><strong>${o.title}</strong><span>${o.desc}</span></button>`
+  ).join("");
+}
+function syncJdgFormUI() {
+  const f = state.jdgForm;
+  const setB = (id, label, on) => {
+    const el = $(id);
+    el.className = "opt-card " + (on ? "sel-silent" : "sel-warn");
+    el.innerHTML = `<strong>${on ? "✓" : "✗"} ${label}</strong><span>${on ? "通过（点击切换）" : "不通过（点击切换）"}</span>`;
+  };
+  setB("btnAcc", "内容正确", f.c_acc);
+  setB("btnGrd", "贴合学生画面", f.c_grd);
+  setB("btnPed", "不剧透有帮助", f.c_ped);
+  $("btnPassYes").className = "opt-card " + (f.overall_pass ? "sel-silent" : "");
+  $("btnPassNo").className = "opt-card " + (!f.overall_pass ? "sel-warn" : "");
+  NITPICK_OPTS.forEach(o => {
+    const el = $("np_" + o.id);
+    el.classList.remove("sel-silent", "sel-warn");
+    if (o.id === f.nitpick_type) el.classList.add(o.id === "none" ? "sel-silent" : "sel-warn");
+  });
+  REFMATCH_OPTS.forEach(o => {
+    const el = $("rm_" + o.id);
+    el.classList.remove("sel-silent", "sel-speak", "sel-warn");
+    if (o.id === f.ref_match) el.classList.add(o.id === "aligned" ? "sel-silent" : (o.id === "valid_diff_phrasing" ? "sel-speak" : "sel-warn"));
+  });
+}
+function toggleBool(k) { state.jdgForm[k] = !state.jdgForm[k]; state.jdgForm.overall_pass = state.jdgForm.c_acc && state.jdgForm.c_grd && state.jdgForm.c_ped; syncJdgFormUI(); }
+function setOverall(v) { state.jdgForm.overall_pass = v; syncJdgFormUI(); }
+function selectNitpick(v) { state.jdgForm.nitpick_type = v; syncJdgFormUI(); }
+function selectRefMatch(v) { state.jdgForm.ref_match = v; syncJdgFormUI(); }
+function jumpToEmit() {
+  const it = state.jdgItems[state.jdgIdx];
+  const t0 = it?.reply_turns?.[0]?.emit_t_s ?? 0;
+  const v = $("jdgVideo");
+  v.currentTime = Math.max(0, t0 - 2.0);
+  v.play();
+}
+function renderJdgList() {
+  const done = state.jdgItems.filter(x => x.my_submission).length;
+  $("jdgProgText").textContent = `${done} / ${state.jdgItems.length}`;
+  $("jdgProgFill").style.width = `${state.jdgItems.length ? (100 * done / state.jdgItems.length) : 0}%`;
+  $("jdgJump").innerHTML = state.jdgItems.map((it, i) =>
+    `<option value="${i}">${it.my_submission ? "✓ " : "○ "}${it.item_id} (${it.subject}/${it.gold_interaction_type})</option>`
+  ).join("");
+  $("jdgJump").value = String(state.jdgIdx);
+}
+function loadJdg(idx) {
+  if (!state.jdgItems.length) return;
+  state.jdgIdx = Math.max(0, Math.min(state.jdgItems.length - 1, idx));
+  state.jdgT0 = Date.now();
+  renderJdgList();
+  const it = state.jdgItems[state.jdgIdx];
+  const isSilent = ["N0", "N2", "N4"].includes(it.gold_interaction_type);
+  $("jdgTitle").textContent = `${it.item_id} · ${it.subject} (${it.recording_mode})`;
+  $("jdgTags").innerHTML = `<span class="tag ${isSilent ? "silent" : "speak"}">原场景 ${it.gold_interaction_type}${isSilent ? "（本应安静/等待）" : "（需回复）"}</span>`
+    + (it.my_submission ? `<span class="tag done">我已审</span>` : `<span class="tag meta">待复核</span>`);
+  renderHistory($("jdgHist"), it.history_messages);
+  $("jdgProblem").textContent = "题目：" + it.problem_text;
+  $("jdgRef").textContent = it.reference_answer || "（无额外参考文本，请按原视频与学科事实判断）";
+  $("jdgReplyBox").innerHTML = (it.reply_turns || []).map((t, k) =>
+    `<div class="reply-turn"><span class="tag speak">第 ${k+1} 句 @ ${t.emit_t_s}s</span><div style="margin-top:4px;font-size:14px">${esc(t.text)}</div></div>`
+  ).join("");
+  const v = $("jdgVideo");
+  v.pause(); v.src = it.media_url; v.currentTime = 0;
+
+  const sub = it.my_submission;
+  if (sub) {
+    state.jdgForm = {
+      c_acc: !!sub.c_acc, c_grd: !!sub.c_grd, c_ped: !!sub.c_ped, overall_pass: !!sub.overall_pass,
+      nitpick_type: sub.nitpick_type || "none", ref_match: sub.ref_match || "aligned",
+    };
+    $("jdgNotes").value = sub.notes || "";
+  } else {
+    state.jdgForm = { c_acc: !isSilent, c_grd: !isSilent, c_ped: !isSilent, overall_pass: !isSilent, nitpick_type: "none", ref_match: "aligned" };
+    $("jdgNotes").value = "";
+  }
+  syncJdgFormUI();
+}
+async function submitJdg() {
+  if (state.submitting || !state.jdgItems.length) return;
+  const it = state.jdgItems[state.jdgIdx];
+  const elapsed = (Date.now() - state.jdgT0) / 1000.0;
+  const payload = { annotator: state.annotator, item_id: it.item_id, ...state.jdgForm, notes: $("jdgNotes").value.trim(), elapsed_s: Math.round(elapsed * 10) / 10 };
+  state.submitting = true;
+  try {
+    await api("api/judge/submit", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+    if (!it.my_submission) it.done_count += 1;
+    it.my_submission = { ...state.jdgForm, notes: payload.notes };
+    toast(`已保存复核 ${it.item_id}`);
+    if (state.jdgIdx + 1 < state.jdgItems.length) loadJdg(state.jdgIdx + 1); else renderJdgList();
+  } finally { state.submitting = false; }
+}
+function navJdg(d) { loadJdg(state.jdgIdx + d); }
+
+function jumpNextUndone(kind) {
+  if (kind === "clip") {
+    const idx = state.clips.findIndex(x => !x.hb_sub || !x.iaa_sub);
+    if (idx < 0) { toast("352 条已全部完成！"); return; }
+    loadClip(idx);
+  } else {
+    const idx = state.jdgItems.findIndex(x => !x.my_submission);
+    if (idx < 0) { toast("这一项全部已完成！"); return; }
+    loadJdg(idx);
+  }
+}
+
+// ------------------ TAB 3: DASHBOARD ------------------
+function fmtStat(s) {
+  if (!s || !s.n) return "—";
+  return `${s.agree_pct}% (κ=${s.kappa ?? "—"}, AC1=${s.ac1 ?? "—"}, n=${s.n})`;
+}
+function renderTemporalResults(d) {
+  const comparisons = [
+    ...d.iaa_pairwise.map(r => [r.pair, r.temporal]),
+    ...d.iaa_vs_gold.map(r => [r.annotator + " vs 原标注", r.temporal]),
+  ];
+  if (!comparisons.length) return '<p class="muted">暂无时间标注对照。</p>';
+  return comparisons.map(([name, report]) => `<h4>${esc(name)}</h4>
+    <p class="muted">对照 ${report.compared_n} 条 · 类型不一致 ${report.type_mismatch_n} 条 · 含旧版记录 ${report.legacy_pair_n} 条</p>
+    <table><thead><tr><th>事件</th><th>有效 / 同型适用</th><th>类型不一致 / 不适用</th>
+    <th>旧版 / 缺值 / 无效</th><th>平均 / 中位绝对偏差（秒）</th><th>≤1 秒 / ≤2 秒</th></tr></thead><tbody>
+    ${Object.entries(report.measures).map(([field, m]) => `<tr>
+      <td>${IAA_TIME_FIELDS[field]?.label || "自我纠正延迟（秒）"}</td>
+      <td>${m.valid_n} / ${m.eligible_n}</td>
+      <td>${m.type_mismatch_n} / ${m.not_applicable_n}</td>
+      <td>${m.legacy_n} / ${m.missing_n} / ${m.invalid_n}</td>
+      <td>${m.mae_s ?? "—"} / ${m.median_abs_deviation_s ?? "—"}</td>
+      <td>${m.within_1s_pct == null ? "—" : m.within_1s_pct + "%"} / ${m.within_2s_pct == null ? "—" : m.within_2s_pct + "%"}</td>
+    </tr>`).join("")}</tbody></table>`).join("");
+}
+
+function formatEventTimes(times) {
+  return Object.entries(IAA_TIME_FIELDS).filter(([field]) => times[field] != null)
+    .map(([field, {label}]) => `<div>${label} ${esc(times[field])}</div>`).join("");
+}
+
+async function loadDashboard() {
+  const d = await api("api/metrics");
+  const t = d.totals;
+  $("dashKpis").innerHTML = `
+    <div class="kpi"><strong>${t.human_baseline_submissions}</strong><span>真人因果基线已提交条数 (池 ${t.iaa_pool})</span></div>
+    <div class="kpi"><strong>${t.iaa_submissions}</strong><span>独立标注已提交条数 (池 ${t.iaa_pool})</span></div>
+    <div class="kpi"><strong>${t.judge_submissions}</strong><span>人机裁判复核已提交条数 (池 ${t.judge_pool})</span></div>
+    <div class="kpi"><strong>${d.disagreements.length} / ${t.adjudications}</strong><span>标注分歧总数 / 已仲裁数</span></div>
+  `;
+
+  $("dashIaaPair").innerHTML = d.iaa_pairwise.length
+    ? `<table><thead><tr><th>标注员对</th><th>重叠条数</th><th>6 分类一致性</th><th>开口/安静二分类</th></tr></thead><tbody>`
+      + d.iaa_pairwise.map(r => `<tr><td><b>${esc(r.pair)}</b></td><td>${r.overlap}</td><td>${fmtStat(r.six_way)}</td><td>${fmtStat(r.binary_speak)}</td></tr>`).join("")
+      + `</tbody></table>`
+    : `<p class="muted">至少需要 2 位不同昵称的标注员完成相同题目，才会生成双人一致性指标。</p>`;
+
+  $("dashIaaGold").innerHTML = d.iaa_vs_gold.length
+    ? `<table><thead><tr><th>标注员</th><th>完成条数</th><th>vs 原标注 6 分类</th><th>vs 原标注二分类</th>
+      <th>录屏或题干瑕疵（报告 / 未报告 / 未知）</th><th>边界（清晰 / 略模糊 / 未评）</th></tr></thead><tbody>`
+      + d.iaa_vs_gold.map(r => `<tr><td><b>${esc(r.annotator)}</b></td><td>${r.completed}
+        ${r.missing_reference_item_n ? `<div class="muted">缺少原标注条目 ${r.missing_reference_item_n}</div>` : ""}</td>
+        <td>${fmtStat(r.six_way)}</td><td>${fmtStat(r.binary_speak)}</td>
+        <td>${r.recording_quality.defect_flagged} / ${r.recording_quality.defect_not_flagged} / ${r.recording_quality.unknown}</td>
+        <td>${r.boundary_clarity.clear} / ${r.boundary_clarity.borderline} / ${r.boundary_clarity.unrated}</td></tr>`).join("")
+      + `</tbody></table>`
+    : `<p class="muted">暂无独立标注记录。</p>`;
+
+  $("dashIaaTemporal").innerHTML = renderTemporalResults(d);
+
+  $("dashJudge").innerHTML = d.judge_summary.length
+    ? `<table><thead><tr><th>审核员</th><th>已审条数</th><th>综合 vs DeepSeek</th><th>双裁判分歧边界题</th><th>C-Acc / C-Grd / C-Ped</th><th>表述不同但合理</th></tr></thead><tbody>`
+      + d.judge_summary.map(r => `<tr><td><b>${esc(r.annotator)}</b></td><td>${r.completed}</td><td>${fmtStat(r.vs_deepseek_overall)}</td><td>${fmtStat(r.vs_deepseek_borderline)}</td><td>${r.c_acc.agree_pct ?? "—"}% / ${r.c_grd.agree_pct ?? "—"}% / ${r.c_ped.agree_pct ?? "—"}%</td><td>${r.valid_diff_phrasing_n} 条</td></tr>`).join("")
+      + `</tbody></table>`
+    : `<p class="muted">暂无裁判复核记录。</p>`;
+
+  const npEntries = Object.entries(d.nitpick_by_model || {});
+  $("dashNitpick").innerHTML = npEntries.length
+    ? `<table><thead><tr><th>模型（汇总页揭盲）</th><th>正常</th><th>误纠非核心读音/口误</th><th>抠格式/标点/字迹</th><th>抠措辞洁癖</th></tr></thead><tbody>`
+      + npEntries.map(([m, c]) => `<tr><td><b>${esc(m)}</b></td><td>${c.none || 0}</td><td>${c.pronunciation || 0}</td><td>${c.format_neatness || 0}</td><td>${c.wording_perfectionism || 0}</td></tr>`).join("")
+      + `</tbody></table>`
+    : `<p class="muted">暂无“抠得过细”复核数据。</p>`;
+
+  $("dashHb").innerHTML = d.human_baselines.length
+    ? `<table><thead><tr><th>测试员</th><th>已完成</th><th>OmniTutor-H</th><th>Active / Restraint</th><th>FIR</th><th>中位延迟</th><th>分场景通过率</th><th>误差拆解</th></tr></thead><tbody>`
+      + d.human_baselines.map(r => `<tr><td><b>${esc(r.annotator)}</b></td><td>${r.completed}</td><td><b>${r.H}%</b></td><td>${r.S_act}% / ${r.S_res}%</td><td>${r.FIR ?? "—"}%</td><td>${r.median_latency_s ?? "—"}s</td><td>${esc(JSON.stringify(r.by_regime))}</td><td>${esc(JSON.stringify(r.error_breakdown))}</td></tr>`).join("")
+      + `</tbody></table>`
+    : `<p class="muted">暂无因果真人助教基线记录。</p>`;
+
+  $("dashDisagree").innerHTML = d.disagreements.length
+    ? `<table><thead><tr><th>编号</th><th>原标注</th><th>各标注员意见</th><th>仲裁状态</th><th>操作</th></tr></thead><tbody>`
+      + d.disagreements.map(x => `<tr>
+          <td><b>${x.item_id}</b> (${x.recording_id}, ${x.subject})<div class="muted">${esc(x.problem_text)}</div></td>
+          <td>${x.gold_regime} ${formatEventTimes(x.gold_temporal)}</td>
+          <td>${x.submissions.map(s => `<div><b>${esc(s.annotator)}</b>: ${s.regime}${formatEventTimes(s)}
+            ${s.key_time_s != null ? `<div class="muted">旧版通用时间点 ${esc(s.key_time_s)} 秒</div>` : ""}
+            ${esc(s.notes)}</div>`).join("")}</td>
+          <td>${x.adjudication ? `<span class="tag done">已裁定 ${x.adjudication.final_regime}</span>` : `<span class="tag meta">待仲裁</span>`}</td>
+          <td><button class="btn sm" onclick="adjudicateItem('${x.item_id}', '${x.gold_regime}')">仲裁</button></td>
+        </tr>`).join("")
+      + `</tbody></table>`
+    : `<p class="muted">目前零分歧。</p>`;
+}
+
+async function adjudicateItem(itemId, defReg) {
+  const reg = prompt(`为 ${itemId} 裁定最终场景（N0/N1/N2/N3/N4/N5）：`, defReg);
+  if (!reg) return;
+  const note = prompt("仲裁理由（一句话）：", "") || "";
+  await api("api/adjudicate/submit", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ item_id: itemId, adjudicator: state.annotator || "adjudicator", final_regime: reg.trim().toUpperCase(), resolution_note: note }),
+  });
+  toast(`已裁定 ${itemId} -> ${reg.trim().toUpperCase()}`);
+  loadDashboard();
+}
+
+// ------------------ INIT & KEYBOARD SHORTCUTS ------------------
+let _prefetchedUrl = "";
+function prefetchMedia(url) {
+  if (!url || _prefetchedUrl === url) return;
+  _prefetchedUrl = url;
+  const pv = $("preloadVideo");
+  pv.src = url;
+  pv.load();
+}
+
+async function refreshAll() {
+  const q = encodeURIComponent(state.annotator);
+  try {
+    const [iaa, jdg] = await Promise.all([
+      api(`api/iaa/items?annotator=${q}`),
+      state.canReviewJudge ? api(`api/judge/items?annotator=${q}`) : {items: []},
+    ]);
+    state.clips = iaa.items;
+    state.jdgItems = jdg.items;
+    loadClip(state.clipIdx);
+    loadJdg(state.jdgIdx);
+  } catch (e) {
+    if (String(e.message || e) !== "未登录") {
+      $("clipTitle").textContent = "加载失败，请刷新重试";
+      $("hbStatusBanner").textContent = "加载异常：" + (e.message || e);
+      toast("加载失败：" + (e.message || e));
+    }
+  }
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  buildIaaButtons();
+  buildJdgButtons();
+  $("annotatorInput").value = state.annotator;
+  $("annotatorInput").addEventListener("keydown", e => { if (e.key === "Enter") saveAnnotator(); });
+  ["loginCode", "loginName"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); }));
+
+  const cv = $("clipVideo");
+  cv.addEventListener("loadstart", () => {
+    if (!state.step1Unlocked) $("hbPlayHint").textContent = "正在缓冲视频...";
+  });
+  cv.addEventListener("waiting", () => {
+    if (!state.step1Unlocked) $("hbPlayHint").textContent = "视频缓冲中，请稍候...";
+  });
+  cv.addEventListener("canplay", () => {
+    if (!state.step1Unlocked) $("hbPlayHint").textContent = "视频已就绪，点“开始播放”或按 Space 开始";
+  });
+  cv.addEventListener("canplaythrough", () => {
+    if (!state.step1Unlocked) $("hbPlayHint").textContent = "视频已流畅就绪，点“开始播放”或按 Space 开始";
+    const next = state.clips[state.clipIdx + 1];
+    if (next?.media_url) prefetchMedia(next.media_url);
+  });
+  cv.addEventListener("timeupdate", () => {
+    if (!state.step1Unlocked) $("hbClock").textContent = `已观看 ${cv.currentTime.toFixed(1)} s`;
+    else $("iaaClock").textContent = `${cv.currentTime.toFixed(2)} s`;
+  });
+  cv.addEventListener("ratechange", () => {
+    if (!state.step1Unlocked && cv.playbackRate !== 1.0) cv.playbackRate = 1.0;
+  });
+  cv.addEventListener("ended", () => {
+    if (!state.step1Unlocked && state.hbLockedT === null) {
+      $("hbSilentBtn").disabled = false;
+      $("hbStatusBanner").textContent = "视频播放完毕：如全程无需介入，请点下方绿色按钮“全程保持安静”，完成后立刻展开第二步。";
+    }
+  });
+  $("jdgVideo").addEventListener("timeupdate", () => { $("jdgClock").textContent = `${$("jdgVideo").currentTime.toFixed(2)} s`; });
+
+  document.addEventListener("keydown", e => {
+    if (!$("loginMask").classList.contains("hidden")) return;
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    const inInput = tag === "input" || tag === "textarea" || tag === "select";
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      if (state.tab === "clip" && state.step1Unlocked) { e.preventDefault(); submitIaa(); }
+      else if (state.tab === "judge") { e.preventDefault(); submitJdg(); }
+      return;
+    }
+    if (inInput || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state.tab === "clip" && !state.step1Unlocked && e.code === "Space") {
+      e.preventDefault();
+      if (state.hbStarted && state.hbLockedT === null) triggerHbSpeak();
+      else if (!state.hbStarted) startHbPlayback();
+    } else if (state.tab === "clip" && state.step1Unlocked) {
+      if (e.code === "Space") { e.preventDefault(); cv.paused ? cv.play() : cv.pause(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stepVideo("clipVideo", -0.5); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); stepVideo("clipVideo", 0.5); }
+      else if (e.key === "[") { e.preventDefault(); stepVideo("clipVideo", -0.1); }
+      else if (e.key === "]") { e.preventDefault(); stepVideo("clipVideo", 0.1); }
+      else if (e.key.toLowerCase() === "t") {
+        const field = IAA_FIELDS_BY_REGIME[state.iaaRegime]?.[e.shiftKey ? 1 : 0];
+        if (field) { e.preventDefault(); stampIaaTime(field); }
+      }
+      else if (/^[0-5]$/.test(e.key)) { selectIaaRegime("N" + e.key); }
+    } else if (state.tab === "judge" && e.code === "Space") {
+      e.preventDefault();
+      const jv = $("jdgVideo"); jv.paused ? jv.play() : jv.pause();
+    }
+  });
+
+  const st = await refreshAccess();
+  if (!st.authorized || !state.annotator || new URLSearchParams(location.search).get("judge") === "1") {
+    $("loginName").value = state.annotator;
+    $("loginMask").classList.remove("hidden");
+  } else {
+    await refreshAll();
+  }
+});
+</script>
+</body>
+</html>

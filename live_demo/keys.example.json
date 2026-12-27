@@ -1,0 +1,8 @@
+{
+  "volcengine_ark_api_key": "YOUR_VOLCENGINE_ARK_API_KEY",
+  "neorouter_api_key": "YOUR_OPENAI_COMPATIBLE_OR_ANTHROPIC_GATEWAY_KEY",
+  "vercel_ai_gateway_api_key": "OPTIONAL_FALLBACK_GATEWAY_KEY",
+  "local_vllm_urls": "http://127.0.0.1:28322/v1,http://127.0.0.1:28320/v1",
+  "sensevoice_urls": "http://127.0.0.1:28213,http://127.0.0.1:28214",
+  "voxcpm2_urls": "http://127.0.0.1:18746,http://127.0.0.1:18747"
+}
