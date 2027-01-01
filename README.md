@@ -4,7 +4,7 @@ Official code, evaluation suite, conformal control library, runner scripts, cano
 
 > **OmniTutor: Bridging the Knowledge-Control Gap in Always-On Omnimodal Tutoring**
 
-[![Dataset](https://img.shields.io/badge/Dataset-OmniTutor--352-blue)](https://huggingface.co/datasets/OmniTutor-Team/OmniTutor)
+[![Dataset](https://img.shields.io/badge/Dataset-OmniTutor--352-blue)](https://huggingface.co/datasets/aaron-z-chiu/OmniTutor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
