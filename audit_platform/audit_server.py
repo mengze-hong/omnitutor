@@ -271,6 +271,8 @@ def _has_judge_cookie(request: web.Request) -> bool:
 
 
 def _can_review_judge(request: web.Request) -> bool:
+    if os.environ.get("OMNITUTOR_AUDIT_OPEN_JUDGE", "").strip() == "1" and _is_authorized(request):
+        return True
     return _has_judge_cookie(request) or _is_admin(request)
 
 
@@ -358,6 +360,8 @@ async def handle_index(request: web.Request) -> web.Response:
         _set_auth_cookie(request, resp, code)
     if q_admin:
         if hmac.compare_digest(q_admin.encode(), _admin_code().encode()):
+            if code:
+                _set_auth_cookie(request, resp, code)
             _set_admin_cookie(request, resp, True)
         elif q_admin in ("0", "false", "off"):
             _set_admin_cookie(request, resp, False)

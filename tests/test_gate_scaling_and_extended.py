@@ -535,6 +535,8 @@ class TestGateScalingAndExtendedBaselines(unittest.TestCase):
             "audited_p0_recompute_v352.json",
             "dual_judge_pairs_v8.jsonl",
             "supplemental_audits_v9.json",
+            "supplemental_analyses_v352.json",
+            "human_tutor_ra1/summary.json",
             "raw_outputs_v352/INDEX.json",
         ):
             fp = res_dir / key
