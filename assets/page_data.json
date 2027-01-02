@@ -191,7 +191,7 @@
           "status": "phase0_premature",
           "spoke": true,
           "t_s": 4.4,
-          "text": "child复数要变形，而非直接加s"
+          "text": "child复数要变形，而非直接加s  [Early press before error step finished — shows human impatience on N2]"
         }
       ]
     },
