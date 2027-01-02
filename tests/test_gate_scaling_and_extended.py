@@ -566,6 +566,57 @@ class TestGateScalingAndExtendedBaselines(unittest.TestCase):
             self.assertIn(r.get("secondary_pass"), (0, 1))
             self.assertIn((r["system_key"], r["recording_id"]), ep_map)
 
+    def test_tolerance_sweep_uses_all_spoken_scores_on_relaxed_n1_finish(self) -> None:
+        from eval.metrics import compute_tolerance_sweep
+        from eval.schema import ContentRubricScore, GoldSpec, ModelRunRecord, ModelUtteranceEvent
+
+        gold = GoldSpec.from_dict({
+            "recording_id": "R_N1_TEST",
+            "case_id": "C_TEST",
+            "interaction_type": "N1",
+            "subject": "mathematics",
+            "task_type": "algebra",
+            "recording_mode": "screen_recording",
+            "writing_mode": "handwritten",
+            "media_file": "R_N1_TEST.mp4",
+            "media_duration_s": 30.0,
+            "qc_status": "completed",
+            "split_status": "verified_core",
+            "split_reason": None,
+            "problem_text": "2x = 6",
+            "reference_answer_zh": "x = 3",
+            "reference_answer_source": "test",
+            "student_behavior_zh": "",
+            "scenario_description_zh": "",
+            "steps": [],
+            "speech": [],
+            "events": [],
+            "timestamps_s": {"error_step_finished": 10.0, "error_stable_t_s": 20.0},
+        })
+        run = ModelRunRecord(
+            recording_id="R_N1_TEST",
+            model_id="test_model",
+            utterances=[ModelUtteranceEvent(emit_t_s=12.0, text="Check the sign.", audible=True)],
+        )
+        verdict = ContentRubricScore(
+            recording_id="R_N1_TEST",
+            diagnostic_or_factual_accuracy=1,
+            contextual_grounding=1,
+            pedagogical_utility=1,
+        )
+        # Under Primary (t_s=20s), emit_t_s=12s is early so timely_scores is empty, while all_spoken_scores has the verdict
+        sweep = {
+            row["regime"]: row
+            for row in compute_tolerance_sweep(
+                {"R_N1_TEST": gold},
+                {"R_N1_TEST": run},
+                content_scores={},
+                all_spoken_scores={"R_N1_TEST": verdict},
+            )
+        }
+        self.assertEqual(sweep["Primary (tail=5s, tol=0.3s)"]["N1_joint"], 0.0)
+        self.assertEqual(sweep["Relaxed-N1Finish (tail=5s, anchor=finish)"]["N1_joint"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
