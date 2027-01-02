@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>OmniTutor · 人工质检与裁判复核平台</title>
+<title>OmniTutor · 独立标注与真人助教基线</title>
 <style>
 :root {
   --bg: #f5f7fb;
@@ -170,7 +170,7 @@ textarea { min-height: 60px; resize: vertical; }
   background: var(--warn-soft); border: 1px solid #efd5a3; color: #7c5213;
   border-radius: 9px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 10px;
 }
-.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
 @media (max-width: 800px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
 .kpi { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
 .kpi strong { display: block; font-size: 24px; color: var(--indigo); }
@@ -222,8 +222,8 @@ th { background: #f6f9fd; color: #475569; font-weight: 700; }
 
 <header>
   <div>
-    <h1>OmniTutor · 独立人工质检与裁判复核平台</h1>
-    <div class="sub">单遍全量流程（先因果盲测 → 立刻展开独立标注质检） · 真人看原视频复核裁判与“抠得过细”检查</div>
+    <h1>OmniTutor · 独立标注与真人助教基线</h1>
+    <div class="sub">先完成真人助教因果盲测，再回看视频并独立标注场景、时间和画面质量。</div>
   </div>
   <div class="user-bar">
     <span class="badge-pill">当前标注员</span>
@@ -234,8 +234,8 @@ th { background: #f6f9fd; color: #475569; font-weight: 700; }
 
 <div class="tabs">
   <button class="tab-btn active" data-tab="clip" onclick="switchTab('clip')">① 全量盲测与独立标注 (352)</button>
-  <button id="tabBtnJudge" class="tab-btn hidden" data-tab="judge" onclick="switchTab('judge')">② 裁判与“抠得过细”核查 (80)</button>
-  <button id="tabBtnDash" class="tab-btn hidden" data-tab="dash" onclick="switchTab('dash')">③ 后台统计 & 分歧仲裁</button>
+  <button id="tabBtnJudge" class="tab-btn hidden" data-tab="judge" onclick="switchTab('judge')">匿名回复复核</button>
+  <button id="tabBtnDash" class="tab-btn hidden" data-tab="dash" onclick="switchTab('dash')">② 后台统计 & 分歧仲裁</button>
 </div>
 
 <div class="wrap">
@@ -344,7 +344,7 @@ th { background: #f6f9fd; color: #475569; font-weight: 700; }
   <section id="tab-judge" class="hidden">
     <div class="toolbar">
       <div class="prog-wrap">
-        <strong id="jdgProgText">0 / 80</strong>
+        <strong id="jdgProgText">0 / 0</strong>
         <div class="prog-bar"><div id="jdgProgFill" class="prog-fill"></div></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -422,7 +422,7 @@ th { background: #f6f9fd; color: #475569; font-weight: 700; }
         <button class="btn sm primary" onclick="loadDashboard()">刷新统计</button>
         <a class="btn sm" href="api/export?format=json" target="_blank">导出完整 JSON</a>
         <a class="btn sm" href="api/export?format=csv&table=iaa" target="_blank">导出 IAA CSV</a>
-        <a class="btn sm" href="api/export?format=csv&table=judge" target="_blank">导出裁判复核 CSV</a>
+        <a id="judgeExport" class="btn sm hidden" href="api/export?format=csv&table=judge" target="_blank">导出裁判复核 CSV</a>
         <a class="btn sm" href="api/export?format=csv&table=human_baseline" target="_blank">导出人类基线 CSV</a>
       </div>
     </div>
@@ -436,18 +436,18 @@ th { background: #f6f9fd; color: #475569; font-weight: 700; }
       <p class="muted">仅比较交互类型一致且适用的同一事件。类型不一致、旧版记录、缺值、无效值及不适用的数量分别列出。</p>
       <div id="dashIaaTemporal"></div>
     </div>
-    <div class="card">
-      <h2>② 真人看原视频 vs 自动裁判 (DeepSeek-V4-Flash) 一致率 & “抠得过细”专项统计</h2>
+    <div id="judgeStats" class="card hidden">
+      <h2>人工复核与自动裁判一致率</h2>
       <div id="dashJudge"></div>
       <h3>“抠得过细 / 杠精挑刺”按模型家族拆解（仅在汇总页揭盲）</h3>
       <div id="dashNitpick"></div>
     </div>
     <div class="card">
-      <h2>③ 因果真人助教基线 (Human Baseline) 成绩与误差拆解</h2>
+      <h2>② 因果真人助教基线 (Human Baseline) 成绩与误差拆解</h2>
       <div id="dashHb"></div>
     </div>
     <div class="card">
-      <h2>④ 标注分歧仲裁队列（点击可播放原片并一键裁定最终标签）</h2>
+      <h2>③ 标注分歧仲裁队列（点击可播放原片并一键裁定最终标签）</h2>
       <div id="dashDisagree"></div>
     </div>
   </section>
@@ -544,13 +544,14 @@ async function doLogin() {
     $("annotatorInput").value = name;
     $("loginMask").classList.add("hidden");
     await refreshAccess();
-    const url = new URL(location.href);
-    if (url.searchParams.get("judge") === "1") {
-      url.searchParams.delete("judge");
-      history.replaceState(null, "", url);
-    }
     await refreshAll();
   } catch (e) { $("loginErr").textContent = String(e); }
+}
+
+function updateJudgeTab() {
+  const visible = state.canReviewJudge && state.jdgItems.length > 0;
+  $("tabBtnJudge").classList.toggle("hidden", !visible);
+  if (state.tab === "judge" && !visible) switchTab("clip");
 }
 
 async function refreshAccess() {
@@ -558,8 +559,7 @@ async function refreshAccess() {
   state.isAdmin = status.is_admin;
   state.canReviewJudge = status.can_review_judge;
   $("tabBtnDash").classList.toggle("hidden", !state.isAdmin);
-  $("tabBtnJudge").classList.toggle("hidden", !state.canReviewJudge);
-  if (state.tab === "judge" && !state.canReviewJudge) switchTab("clip");
+  updateJudgeTab();
   return status;
 }
 
@@ -574,7 +574,7 @@ function saveAnnotator() {
 
 function switchTab(t) {
   if (t === "dash" && !state.isAdmin) return;
-  if (t === "judge" && !state.canReviewJudge) return;
+  if (t === "judge" && (!state.canReviewJudge || !state.jdgItems.length)) return;
   state.tab = t;
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
   ["clip", "judge", "dash"].forEach(k => $("tab-" + k).classList.toggle("hidden", k !== t));
@@ -991,7 +991,7 @@ async function loadDashboard() {
   $("dashKpis").innerHTML = `
     <div class="kpi"><strong>${t.human_baseline_submissions}</strong><span>真人因果基线已提交条数 (池 ${t.iaa_pool})</span></div>
     <div class="kpi"><strong>${t.iaa_submissions}</strong><span>独立标注已提交条数 (池 ${t.iaa_pool})</span></div>
-    <div class="kpi"><strong>${t.judge_submissions}</strong><span>人机裁判复核已提交条数 (池 ${t.judge_pool})</span></div>
+    ${t.judge_pool ? `<div class="kpi"><strong>${t.judge_submissions}</strong><span>裁判复核已提交条数 (池 ${t.judge_pool})</span></div>` : ""}
     <div class="kpi"><strong>${d.disagreements.length} / ${t.adjudications}</strong><span>标注分歧总数 / 已仲裁数</span></div>
   `;
 
@@ -1014,18 +1014,22 @@ async function loadDashboard() {
 
   $("dashIaaTemporal").innerHTML = renderTemporalResults(d);
 
-  $("dashJudge").innerHTML = d.judge_summary.length
-    ? `<table><thead><tr><th>审核员</th><th>已审条数</th><th>综合 vs DeepSeek</th><th>双裁判分歧边界题</th><th>C-Acc / C-Grd / C-Ped</th><th>表述不同但合理</th></tr></thead><tbody>`
-      + d.judge_summary.map(r => `<tr><td><b>${esc(r.annotator)}</b></td><td>${r.completed}</td><td>${fmtStat(r.vs_deepseek_overall)}</td><td>${fmtStat(r.vs_deepseek_borderline)}</td><td>${r.c_acc.agree_pct ?? "—"}% / ${r.c_grd.agree_pct ?? "—"}% / ${r.c_ped.agree_pct ?? "—"}%</td><td>${r.valid_diff_phrasing_n} 条</td></tr>`).join("")
-      + `</tbody></table>`
-    : `<p class="muted">暂无裁判复核记录。</p>`;
+  $("judgeExport").classList.toggle("hidden", !t.judge_pool);
+  $("judgeStats").classList.toggle("hidden", !t.judge_pool);
+  if (t.judge_pool) {
+    $("dashJudge").innerHTML = d.judge_summary.length
+      ? `<table><thead><tr><th>审核员</th><th>已审条数</th><th>综合 vs 自动裁判</th><th>双裁判分歧边界题</th><th>C-Acc / C-Grd / C-Ped</th><th>表述不同但合理</th></tr></thead><tbody>`
+        + d.judge_summary.map(r => `<tr><td><b>${esc(r.annotator)}</b></td><td>${r.completed}</td><td>${fmtStat(r.vs_deepseek_overall)}</td><td>${fmtStat(r.vs_deepseek_borderline)}</td><td>${r.c_acc.agree_pct ?? "—"}% / ${r.c_grd.agree_pct ?? "—"}% / ${r.c_ped.agree_pct ?? "—"}%</td><td>${r.valid_diff_phrasing_n} 条</td></tr>`).join("")
+        + `</tbody></table>`
+      : `<p class="muted">暂无裁判复核记录。</p>`;
 
-  const npEntries = Object.entries(d.nitpick_by_model || {});
-  $("dashNitpick").innerHTML = npEntries.length
-    ? `<table><thead><tr><th>模型（汇总页揭盲）</th><th>正常</th><th>误纠非核心读音/口误</th><th>抠格式/标点/字迹</th><th>抠措辞洁癖</th></tr></thead><tbody>`
-      + npEntries.map(([m, c]) => `<tr><td><b>${esc(m)}</b></td><td>${c.none || 0}</td><td>${c.pronunciation || 0}</td><td>${c.format_neatness || 0}</td><td>${c.wording_perfectionism || 0}</td></tr>`).join("")
-      + `</tbody></table>`
-    : `<p class="muted">暂无“抠得过细”复核数据。</p>`;
+    const npEntries = Object.entries(d.nitpick_by_model || {});
+    $("dashNitpick").innerHTML = npEntries.length
+      ? `<table><thead><tr><th>模型（汇总页揭盲）</th><th>正常</th><th>误纠非核心读音/口误</th><th>抠格式/标点/字迹</th><th>抠措辞洁癖</th></tr></thead><tbody>`
+        + npEntries.map(([m, c]) => `<tr><td><b>${esc(m)}</b></td><td>${c.none || 0}</td><td>${c.pronunciation || 0}</td><td>${c.format_neatness || 0}</td><td>${c.wording_perfectionism || 0}</td></tr>`).join("")
+        + `</tbody></table>`
+      : `<p class="muted">暂无“抠得过细”复核数据。</p>`;
+  }
 
   $("dashHb").innerHTML = d.human_baselines.length
     ? `<table><thead><tr><th>测试员</th><th>已完成</th><th>OmniTutor-H</th><th>Active / Restraint</th><th>FIR</th><th>中位延迟</th><th>分场景通过率</th><th>误差拆解</th></tr></thead><tbody>`
@@ -1079,8 +1083,12 @@ async function refreshAll() {
     ]);
     state.clips = iaa.items;
     state.jdgItems = jdg.items;
+    updateJudgeTab();
     loadClip(state.clipIdx);
-    loadJdg(state.jdgIdx);
+    if (state.jdgItems.length) {
+      buildJdgButtons();
+      loadJdg(state.jdgIdx);
+    }
   } catch (e) {
     if (String(e.message || e) !== "未登录") {
       $("clipTitle").textContent = "加载失败，请刷新重试";
@@ -1092,7 +1100,6 @@ async function refreshAll() {
 
 window.addEventListener("DOMContentLoaded", async () => {
   buildIaaButtons();
-  buildJdgButtons();
   $("annotatorInput").value = state.annotator;
   $("annotatorInput").addEventListener("keydown", e => { if (e.key === "Enter") saveAnnotator(); });
   ["loginCode", "loginName"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); }));
@@ -1159,7 +1166,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
 
   const st = await refreshAccess();
-  if (!st.authorized || !state.annotator || new URLSearchParams(location.search).get("judge") === "1") {
+  if (!st.authorized || !state.annotator) {
     $("loginName").value = state.annotator;
     $("loginMask").classList.remove("hidden");
   } else {

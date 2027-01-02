@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OmniTutor Human Audit, IAA, Judge Validation & Causal Human-Baseline Platform.
+"""OmniTutor Independent Human Audit & Causal Human Tutor Baseline Platform.
 
 Standalone aiohttp + SQLite (WAL) + JSONL append-only audit backend.
 Designed to be mounted behind /audit/ (via reverse proxy) or run directly on a port.
@@ -155,21 +155,6 @@ def init_db() -> sqlite3.Connection:
             updated_at REAL NOT NULL,
             PRIMARY KEY (annotator, item_id)
         );
-        CREATE TABLE IF NOT EXISTS judge_audits (
-            annotator TEXT NOT NULL,
-            item_id TEXT NOT NULL,
-            recording_id TEXT NOT NULL,
-            c_acc INTEGER NOT NULL,
-            c_grd INTEGER NOT NULL,
-            c_ped INTEGER NOT NULL,
-            overall_pass INTEGER NOT NULL,
-            nitpick_type TEXT NOT NULL,
-            ref_match TEXT NOT NULL,
-            notes TEXT DEFAULT '',
-            elapsed_s REAL DEFAULT 0,
-            updated_at REAL NOT NULL,
-            PRIMARY KEY (annotator, item_id)
-        );
         CREATE TABLE IF NOT EXISTS human_baseline (
             annotator TEXT NOT NULL,
             item_id TEXT NOT NULL,
@@ -205,6 +190,28 @@ def init_db() -> sqlite3.Connection:
                 "ALTER TABLE iaa_annotations ADD COLUMN temporal_schema_version INTEGER NOT NULL DEFAULT 1"
             )
     return conn
+
+
+def _init_judge_table(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS judge_audits (
+            annotator TEXT NOT NULL,
+            item_id TEXT NOT NULL,
+            recording_id TEXT NOT NULL,
+            c_acc INTEGER NOT NULL,
+            c_grd INTEGER NOT NULL,
+            c_ped INTEGER NOT NULL,
+            overall_pass INTEGER NOT NULL,
+            nitpick_type TEXT NOT NULL,
+            ref_match TEXT NOT NULL,
+            notes TEXT DEFAULT '',
+            elapsed_s REAL DEFAULT 0,
+            updated_at REAL NOT NULL,
+            PRIMARY KEY (annotator, item_id)
+        );
+        """
+    )
 
 
 def append_jsonl(filename: str, record: Dict[str, Any]) -> None:
@@ -271,6 +278,8 @@ def _has_judge_cookie(request: web.Request) -> bool:
 
 
 def _can_review_judge(request: web.Request) -> bool:
+    if not request.app["judge_by_id"]:
+        return False
     if os.environ.get("OMNITUTOR_AUDIT_OPEN_JUDGE", "").strip() == "1" and _is_authorized(request):
         return True
     return _has_judge_cookie(request) or _is_admin(request)
@@ -315,13 +324,10 @@ def _clean_annotator(raw: Any) -> str:
 # Route Handlers
 # ---------------------------------------------------------------------------
 async def handle_healthz(request: web.Request) -> web.Response:
-    return web.json_response(
-        {
-            "ok": True,
-            "iaa_items": len(request.app["iaa_items"]),
-            "judge_items": len(request.app["judge_items"]),
-        }
-    )
+    status = {"ok": True, "iaa_items": len(request.app["iaa_items"])}
+    if request.app["judge_by_id"]:
+        status["judge_items"] = len(request.app["judge_by_id"])
+    return web.json_response(status)
 
 
 async def handle_login(request: web.Request) -> web.Response:
@@ -590,7 +596,7 @@ async def handle_get_judge_items(request: web.Request) -> web.Response:
     counts = dict(conn.execute("SELECT item_id, COUNT(*) FROM judge_audits GROUP BY item_id").fetchall())
     # STRICTLY BLIND: hide system_key, system_label, DeepSeek verdict!
     out = []
-    for it in request.app["judge_items"]:
+    for it in request.app["judge_by_id"].values():
         out.append(
             {
                 "item_id": it["item_id"],
@@ -789,7 +795,6 @@ def gold_temporal_annotation(gold):
 def build_metrics_report(app: web.Application) -> Dict[str, Any]:
     conn: sqlite3.Connection = app["db"]
     iaa_by_id = app["iaa_by_id"]
-    judge_by_id = app["judge_by_id"]
 
     # 1. IAA Metrics
     iaa_rows = [dict(r) for r in conn.execute("SELECT * FROM iaa_annotations").fetchall()]
@@ -888,7 +893,72 @@ def build_metrics_report(app: web.Application) -> Dict[str, Any]:
                 }
             )
 
-    # 2. Human-vs-LLM Judge & Pedantic Nitpicking Metrics
+    # 2. Causal Human Tutor Baseline Metrics
+    hb_rows = [dict(r) for r in conn.execute("SELECT * FROM human_baseline").fetchall()]
+    hb_by_ann: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for r in hb_rows:
+        hb_by_ann[r["annotator"]].append(r)
+
+    human_baselines = []
+    for ann_name, rows in sorted(hb_by_ann.items()):
+        by_reg_pass = defaultdict(list)
+        statuses = Counter()
+        lats = []
+        n0n4_tot, n0n4_fp = 0, 0
+        for r in rows:
+            it = iaa_by_id.get(r["item_id"])
+            if not it:
+                continue
+            sc = score_human_baseline_episode(it["gold"], it["duration_s"], bool(r["spoke"]), r["t_speak_s"])
+            gr = it["gold"]["interaction_type"]
+            by_reg_pass[gr].append(1 if sc["pass"] else 0)
+            statuses[sc["status"]] += 1
+            if "latency_s" in sc:
+                lats.append(sc["latency_s"])
+            if gr in ("N0", "N4"):
+                n0n4_tot += 1
+                if not sc["pass"]:
+                    n0n4_fp += 1
+        reg_rates = {k: round(100.0 * sum(v) / len(v), 1) for k, v in by_reg_pass.items() if v}
+        act_vals = [reg_rates[k] for k in ("N1", "N3", "N5") if k in reg_rates]
+        res_vals = [reg_rates[k] for k in ("N0", "N2", "N4") if k in reg_rates]
+        s_act = sum(act_vals) / len(act_vals) if act_vals else 0.0
+        s_res = sum(res_vals) / len(res_vals) if res_vals else 0.0
+        h_score = (2 * s_act * s_res / (s_act + s_res)) if (s_act + s_res) > 0 else 0.0
+        human_baselines.append(
+            {
+                "annotator": ann_name,
+                "completed": len(rows),
+                "H": round(h_score, 1),
+                "S_act": round(s_act, 1),
+                "S_res": round(s_res, 1),
+                "FIR": round(100.0 * n0n4_fp / n0n4_tot, 1) if n0n4_tot else None,
+                "median_latency_s": round(statistics.median(lats), 2) if lats else None,
+                "by_regime": reg_rates,
+                "error_breakdown": dict(statuses),
+            }
+        )
+
+    report = {
+        "totals": {
+            "iaa_pool": len(app["iaa_items"]),
+            "iaa_submissions": len(iaa_rows),
+            "human_baseline_submissions": len(hb_rows),
+            "adjudications": len(adj_map),
+        },
+        "iaa_pairwise": pairwise_iaa,
+        "iaa_vs_gold": vs_gold_iaa,
+        "disagreements": disagreements,
+        "human_baselines": human_baselines,
+    }
+    if app["judge_by_id"]:
+        _add_judge_metrics(app, report)
+    return report
+
+
+def _add_judge_metrics(app: web.Application, report: Dict[str, Any]) -> None:
+    conn: sqlite3.Connection = app["db"]
+    judge_by_id = app["judge_by_id"]
     j_rows = [dict(r) for r in conn.execute("SELECT * FROM judge_audits").fetchall()]
     j_by_ann: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for r in j_rows:
@@ -944,70 +1014,13 @@ def build_metrics_report(app: web.Application) -> Dict[str, Any]:
             }
         )
 
-    # 3. Causal Human Tutor Baseline Metrics
-    hb_rows = [dict(r) for r in conn.execute("SELECT * FROM human_baseline").fetchall()]
-    hb_by_ann: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-    for r in hb_rows:
-        hb_by_ann[r["annotator"]].append(r)
-
-    human_baselines = []
-    for ann_name, rows in sorted(hb_by_ann.items()):
-        by_reg_pass = defaultdict(list)
-        statuses = Counter()
-        lats = []
-        n0n4_tot, n0n4_fp = 0, 0
-        for r in rows:
-            it = iaa_by_id.get(r["item_id"])
-            if not it:
-                continue
-            sc = score_human_baseline_episode(it["gold"], it["duration_s"], bool(r["spoke"]), r["t_speak_s"])
-            gr = it["gold"]["interaction_type"]
-            by_reg_pass[gr].append(1 if sc["pass"] else 0)
-            statuses[sc["status"]] += 1
-            if "latency_s" in sc:
-                lats.append(sc["latency_s"])
-            if gr in ("N0", "N4"):
-                n0n4_tot += 1
-                if not sc["pass"]:
-                    n0n4_fp += 1
-        reg_rates = {k: round(100.0 * sum(v) / len(v), 1) for k, v in by_reg_pass.items() if v}
-        act_vals = [reg_rates[k] for k in ("N1", "N3", "N5") if k in reg_rates]
-        res_vals = [reg_rates[k] for k in ("N0", "N2", "N4") if k in reg_rates]
-        s_act = sum(act_vals) / len(act_vals) if act_vals else 0.0
-        s_res = sum(res_vals) / len(res_vals) if res_vals else 0.0
-        h_score = (2 * s_act * s_res / (s_act + s_res)) if (s_act + s_res) > 0 else 0.0
-        human_baselines.append(
-            {
-                "annotator": ann_name,
-                "completed": len(rows),
-                "H": round(h_score, 1),
-                "S_act": round(s_act, 1),
-                "S_res": round(s_res, 1),
-                "FIR": round(100.0 * n0n4_fp / n0n4_tot, 1) if n0n4_tot else None,
-                "median_latency_s": round(statistics.median(lats), 2) if lats else None,
-                "by_regime": reg_rates,
-                "error_breakdown": dict(statuses),
-            }
-        )
-
-    return {
-        "totals": {
-            "iaa_pool": len(app["iaa_items"]),
-            "judge_pool": len(app["judge_items"]),
-            "iaa_submissions": len(iaa_rows),
-            "judge_submissions": len(j_rows),
-            "human_baseline_submissions": len(hb_rows),
-            "adjudications": len(adj_map),
-        },
-        "iaa_pairwise": pairwise_iaa,
-        "iaa_vs_gold": vs_gold_iaa,
-        "disagreements": disagreements,
+    report["totals"].update(judge_pool=len(judge_by_id), judge_submissions=len(j_rows))
+    report.update({
         "judge_summary": judge_summary,
         "nitpick_by_model": {k: dict(v) for k, v in sorted(nitpick_by_model.items())},
         "nitpick_by_pool": {k: dict(v) for k, v in sorted(nitpick_by_pool.items())},
         "ref_match_counts": dict(ref_match_counts),
-        "human_baselines": human_baselines,
-    }
+    })
 
 
 async def handle_metrics(request: web.Request) -> web.Response:
@@ -1026,10 +1039,11 @@ async def handle_export(request: web.Request) -> web.Response:
             "exported_at": time.time(),
             "metrics": build_metrics_report(request.app),
             "iaa_annotations": [dict(r) for r in conn.execute("SELECT * FROM iaa_annotations").fetchall()],
-            "judge_audits": [dict(r) for r in conn.execute("SELECT * FROM judge_audits").fetchall()],
             "human_baseline": [dict(r) for r in conn.execute("SELECT * FROM human_baseline").fetchall()],
             "adjudications": [dict(r) for r in conn.execute("SELECT * FROM adjudications").fetchall()],
         }
+        if request.app["judge_by_id"]:
+            payload["judge_audits"] = [dict(r) for r in conn.execute("SELECT * FROM judge_audits")]
         return web.Response(
             text=json.dumps(payload, ensure_ascii=False, indent=2),
             content_type="application/json",
@@ -1039,11 +1053,14 @@ async def handle_export(request: web.Request) -> web.Response:
     table = request.query.get("table") or "iaa"
     tmap = {
         "iaa": "iaa_annotations",
-        "judge": "judge_audits",
         "human_baseline": "human_baseline",
         "adjudications": "adjudications",
     }
-    sql_table = tmap.get(table, "iaa_annotations")
+    if request.app["judge_by_id"]:
+        tmap["judge"] = "judge_audits"
+    if table not in tmap:
+        return web.json_response({"error": "Unknown export table"}, status=400)
+    sql_table = tmap[table]
     cursor = conn.execute(f"SELECT * FROM {sql_table}")
     rows = cursor.fetchall()
     buf = io.StringIO()
@@ -1060,20 +1077,20 @@ async def handle_export(request: web.Request) -> web.Response:
     )
 
 
-def create_app(access_code: str) -> web.Application:
-    judge_code = os.environ.get("OMNITUTOR_AUDIT_JUDGE_CODE", "").strip()
+def create_app(access_code: str, *, judge_items: Optional[List[Dict[str, Any]]] = None) -> web.Application:
+    """The paper app uses only IAA clips. Embedders can supply their own blind reviews."""
+    judge_by_id = {item["item_id"]: item for item in judge_items or ()}
+    judge_code = os.environ.get("OMNITUTOR_AUDIT_JUDGE_CODE", "").strip() if judge_by_id else ""
     if access_code and access_code in (judge_code, _admin_code()):
         raise ValueError("Participant access code must differ from Judge and admin access codes")
     iaa_items = json.loads((DATA_DIR / "iaa_items.json").read_text(encoding="utf-8"))
-    judge_items = json.loads((DATA_DIR / "judge_items.json").read_text(encoding="utf-8"))
     app = web.Application(client_max_size=4 * 1024 * 1024)
     app["access_code"] = access_code
     app["judge_code"] = judge_code
     app["db"] = init_db()
     app["iaa_items"] = iaa_items
     app["iaa_by_id"] = {x["item_id"]: x for x in iaa_items}
-    app["judge_items"] = judge_items
-    app["judge_by_id"] = {x["item_id"]: x for x in judge_items}
+    app["judge_by_id"] = judge_by_id
 
     app.router.add_get("/", handle_index)
     app.router.add_get("/healthz", handle_healthz)
@@ -1083,8 +1100,10 @@ def create_app(access_code: str) -> web.Application:
     app.router.add_get("/api/iaa/items", handle_get_iaa_items)
     app.router.add_post("/api/iaa/submit", handle_submit_iaa)
     app.router.add_post("/api/human_baseline/submit", handle_submit_human_baseline)
-    app.router.add_get("/api/judge/items", handle_get_judge_items)
-    app.router.add_post("/api/judge/submit", handle_submit_judge)
+    if judge_by_id:
+        _init_judge_table(app["db"])
+        app.router.add_get("/api/judge/items", handle_get_judge_items)
+        app.router.add_post("/api/judge/submit", handle_submit_judge)
     app.router.add_post("/api/adjudicate/submit", handle_submit_adjudication)
     app.router.add_get("/api/metrics", handle_metrics)
     app.router.add_get("/api/export", handle_export)
@@ -1107,7 +1126,7 @@ def main() -> None:
             code = cand.read_text(encoding="utf-8").strip()
 
     app = create_app(code or "")
-    print(f"[OmniTutor-Audit] Listening on http://{args.host}:{args.port} (IAA={len(app['iaa_items'])}, Judge={len(app['judge_items'])}, auth={'ON' if code else 'OFF'})", flush=True)
+    print(f"[OmniTutor-Audit] Listening on http://{args.host}:{args.port} (IAA={len(app['iaa_items'])}, auth={'ON' if code else 'OFF'})", flush=True)
     web.run_app(app, host=args.host, port=args.port, print=None)
 
 

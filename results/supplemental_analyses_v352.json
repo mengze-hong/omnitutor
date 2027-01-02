@@ -267,11 +267,6 @@
           "N5": 72.7
         }
       }
-    },
-    "pending_human_work": {
-      "judge_audits_completed": 0,
-      "judge_audits_pool": 80,
-      "note": "80-item blind human judge & nitpick review is configured in audit_platform/ and pending completion."
     }
   },
   "part2_long_horizon_stability": {

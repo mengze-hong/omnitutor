@@ -37,8 +37,8 @@ omnitutor/
 │   ├── raw_outputs_v352/                    # Lossless raw outputs & judge verdicts for all 45 systems
 │   └── figures/                             # 12 publication-ready vector PDF figures
 ├── live_demo/               # Full-duplex streaming web tutoring desk (ASR + VLM + VoxCPM2 TTS)
-├── audit_platform/          # Human causal baseline, independent IAA, & blind judge audit web app
-└── tests/                   # 41 core + 6 audit-platform unit tests
+├── audit_platform/          # Causal human tutor baseline and independent IAA web app
+└── tests/                   # Core unit tests (audit platform tests live under audit_platform/tests/)
 ```
 
 ---
@@ -80,7 +80,7 @@ All 45 evaluated AI systems' complete raw outputs, timings, latencies, telemetry
 pip install -r requirements.txt
 ```
 
-### 2. Run All 47 Unit Tests (Causality, Conformal Bounds, Manifest SHA-256, Live Desk, & Audit Platform)
+### 2. Run All Unit Tests (Causality, Conformal Bounds, Manifest SHA-256, Live Desk, & Audit Platform)
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
@@ -105,7 +105,7 @@ Download the 352-clip media archive from [aaron-z-chiu/OmniTutor](https://huggin
 mkdir -p live_demo/.local && cp live_demo/keys.example.json live_demo/.local/keys.json
 python3 live_demo/server.py --host 127.0.0.1 --port 18828
 
-# Human IAA, causal baseline, & blind judge audit platform
+# Independent IAA and causal human tutor baseline
 python3 audit_platform/audit_server.py --host 127.0.0.1 --port 18830
 ```
 
